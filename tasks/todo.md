@@ -109,10 +109,13 @@ CV: [헤더] → [Education/Experience/Projects | Skills/Awards/Other]. 모바�
 - [x] 공식 Jev Decisions 요청/응답 계약 확인 및 현재 공개 컨텍스트·대화 이력 경계 설계
 - [x] 기존 OpenRouter 키로 판정 후에만 Gemma free 답변 생성, 무관 입력 고정 거절 및 오류 시 생성 차단
 - [x] 관련/무관/후속 질문/주제 전환/주입/장애·기존 공개 근거 회귀 테스트와 빌드
-- [ ] 보안 검토, 실제 API 검증, 커밋·Push·운영 배포 확인
+- [x] 보안 검토, 실제 Jev API 검증, 커밋·Push·운영 배포 확인
+- [ ] 실제 Gemma 답변 및 생성된 대화의 후속 질문 E2E (제공자429 해제 대기)
 
 계획 검토: 공식 /api/alpha/decisions의 typesafe/jev-1.13 noul 점수를 사용한다. 웹사이트 공개 projection만 근거로 제공하며 같은 revision의 최근 대화를 지시 대상 해석에만 활용한다. 과거 대화는 새 공개 사실이나 허가가 아니다. 무관·불확실한 질문은 고정 거절, 판정 장애는 별도 고정 안내로 처리하고 두 경우 모두 chat/completions를 호출하지 않는다. 답변 모델은 google/gemma-4-26b-a4b-it:free 하나만 사용한다. 키는 서버 환경변수만 읽고 노출하지 않는다. 기존 RCC 경로/비공개 원고 제외와 SEO 변경을 보존한다.
 
 로컬 검토: Chat39/Publications10 PASS, production build/typecheck PASS. 브라우저 기존19결과와 거절/판정장애/후속재개 1440·390px PASS. 보안 검토의 telemetry 예외·무한대기 문제를 격리하고 1.5초 상한 회귀 검증. 실제 Jev 정확도와 운영 키 사용은 배포 후 별도 확인 예정. 모의 판정 결과를 실제 정확도로 주장하지 않는다.
 
 운영 중간 검토: e23f223/bf0d835 Vercel success. 실제 Jev 무관 질문5종 및 관련대화 후 주제전환 거절 PASS. 같은revision의 문맥 의존 후속 질문은 판정 통과하여 생성 단계까지 도달. 단, 지정 Gemma free는 HTTP429 요청제한으로 실제 답변 생성 미검증. 다른 모델 대체 없음. 고정 오류 코드 분류·텔레메트리 격리 포함 Chat45 PASS.
+
+최종 운영 확인: 13384b7 Vercel success. 실제 오류 model_provider_rate_limited로 무료 Gemma 제공자측429확인. 일일계정쿼터라고추정하지않음. 모델변경·키교체·개인정보설정완화없음. 실제생성미완료상태명시,재현스크립트보관.

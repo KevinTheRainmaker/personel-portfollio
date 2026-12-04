@@ -23,3 +23,6 @@ Live answer generation: NOT PASSED. Gemma free returned HTTP429 (mapped to safe 
 - https://openrouter.ai/docs/guides/community/jev-tutorial
 - https://openrouter.ai/docs/api/api-reference/alphadecisions/submit-a-decisions-request
 - https://openrouter.ai/google/gemma-4-26b-a4b-it:free
+
+## Final deployment check
+13384b7 Vercel success. Production returned `model_provider_rate_limited` (HTTP503 at the app boundary; upstream429) for a related public research question. This identifies an upstream provider limit, not a confirmed account daily quota. No alternative model or privacy/account setting was changed. Real Gemma answer and generated-answer follow-up E2E remain blocked; the reproducible `node scripts/live-chat-relevance-check.js` exits nonzero at that step until the provider recovers. Final independent security review found no remaining new issue.
