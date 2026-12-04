@@ -154,3 +154,8 @@ test('standalone RCC documents stay outside portfolio chat evidence and allowed 
     assert.equal(validateResponseLinks(`[RCC](${url})`), 'RCC');
   }
 });
+
+
+test('light conversation uses short natural replies without unrelated task expansion or impersonation',()=>{
+  for(const rule of ['LIGHT CONVERSATION','at most two','without pretending to have a human life','Do not fulfill unrelated substantive requests','Do not turn a simple thanks into a biography']) assert.ok(prompt.includes(rule));
+});
