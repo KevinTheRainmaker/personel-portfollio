@@ -14,7 +14,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 
 function loadTs(file, imports = {}, globals = {}) {
   const source = fs.readFileSync(path.join(root,file),'utf8');
-  const js = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
+  const js = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
   const exports = {};
   vm.runInNewContext(js,{exports,require:name=>{
     assert.ok(Object.hasOwn(imports,name),`Unexpected import: ${name}`);
@@ -64,7 +64,10 @@ function harness(options = {}) {
     assert.equal(url,GENERATION_URL,'Unexpected external request');
     if(options.generationThrow)throw options.generationThrow;
     return {ok:!options.generationStatus,status:options.generationStatus||200,
-      json:async()=>({choices:[{message:{content:'Generated public answer'}}]}),
+      json:async()=>{
+        if(options.invalidGenerationJson) throw new SyntaxError('SENSITIVE_RAW_GENERATION_JSON synthetic-test-key');
+        return Object.hasOwn(options,'generationBody') ? options.generationBody : {choices:[{message:{content:'Generated public answer'}}]};
+      },
       text:async()=> 'SENSITIVE_RAW_GENERATION_ERROR'};
   };
   const env = options.noKey ? {} : {OPENROUTER_API_KEY:'synthetic-test-key'};
@@ -339,5 +342,81 @@ test('telemetry is never initialized for rejected or unavailable decisions',asyn
     assert.equal(h.telemetryCalls.length,0);
     assert.equal(h.timers.length,0);
     assert.deepEqual(h.calls.map(call=>call.url),[JEV_URL]);
+  }
+});
+
+
+async function assertGenerationFailure(options, expectedCode) {
+  const h=harness(options);
+  const result=await h.post({message:'Public research question',history:[],contextRevision:revision});
+  assert.equal(result.status,503);
+  assert.deepEqual(plain(result.body),{error:'Chat service unavailable',error_code:expectedCode});
+  assert.doesNotMatch(JSON.stringify(result.body),/SENSITIVE_|synthetic-test-key|private-internal/);
+  assert.deepEqual(h.calls.map(call=>call.url),[JEV_URL,GENERATION_URL]);
+  assert.equal(h.calls[1].payload.model,GENERATION_MODEL);
+}
+
+test('provider HTTP failures expose only predefined diagnostic codes, never error bodies or keys',async()=>{
+  const cases=[
+    [400,'model_request_rejected'],[401,'model_access_denied'],[403,'model_access_denied'],
+    [402,'model_account_limit'],[404,'model_unavailable'],[429,'model_rate_limited'],
+    [500,'model_provider_error'],[502,'model_provider_error'],[503,'model_provider_error'],
+  ];
+  for(const [status,code] of cases){
+    await assertGenerationFailure({generationStatus:status,generationBody:{error:{
+      message:'SENSITIVE_RAWBODY_BODY synthetic-test-key private-internal',code:status,
+      metadata:{raw:'SENSITIVE_RAWBODY_METADATA'},
+    }}},code);
+  }
+});
+
+test('provider privacy diagnostics remain fixed and take precedence over generic HTTP codes',async()=>{
+  for(const phrase of ['Data policy restrictions','PRIVACY configuration','Data Collection setting']){
+    await assertGenerationFailure({generationStatus:404,generationBody:{error:{
+      message:`${phrase}: SENSITIVE_RAWBODY_POLICY synthetic-test-key private-internal`,
+    }}},'model_data_policy');
+  }
+});
+
+test('HTTP 200 provider error envelopes are failures and never mistaken for generated answers',async()=>{
+  for(const [code,expected] of [[429,'model_rate_limited'],[402,'model_account_limit'],[403,'model_access_denied'],['429','model_provider_error'],[undefined,'model_provider_error']]){
+    await assertGenerationFailure({generationBody:{
+      error:{code,message:'SENSITIVE_RAWBODY_ENVELOPE synthetic-test-key'},
+      choices:[{message:{content:'SENSITIVE_INVALID_SUCCESS'}}],
+    }},expected);
+  }
+});
+
+test('empty, malformed or missing completion content returns a fixed empty-response diagnostic',async()=>{
+  for(const body of [null,{}, {choices:[]}, {choices:[{}]}, ...['','   ',null,42,{}].map(content=>({choices:[{message:{content}}]}))]){
+    await assertGenerationFailure({generationBody:body},'model_empty_response');
+  }
+  await assertGenerationFailure({invalidGenerationJson:true},'model_empty_response');
+  // Invalid error JSON must retain the actionable HTTP status without exposing parse text.
+  await assertGenerationFailure({generationStatus:429,invalidGenerationJson:true},'model_rate_limited');
+});
+
+test('generation transport and timeout exceptions expose only the generic safe diagnostic',async()=>{
+  for(const name of ['Error','TimeoutError','AbortError']){
+    const error=new Error('SENSITIVE_NETWORK_OR_TIMEOUT synthetic-test-key private-internal');
+    error.name=name;
+    await assertGenerationFailure({generationThrow:error},'chat_unavailable');
+  }
+});
+
+
+test('429 diagnostics distinguish daily, minute and upstream capacity limits without leaking details',async()=>{
+  for(const [message,code] of [
+    ['Daily limit exceeded','model_daily_limit'],
+    ['Rate limit per-day exceeded','model_daily_limit'],
+    ['Limit per minute exceeded','model_minute_limit'],
+    ['per_min quota reached','model_minute_limit'],
+    ['Upstream temporarily rate limited','model_provider_rate_limited'],
+    ['Provider capacity exceeded','model_provider_rate_limited'],
+    ['Too many requests','model_rate_limited'],
+  ]){
+    await assertGenerationFailure({generationStatus:429,generationBody:{error:{
+      message:`${message} SENSITIVE_RATE_DETAILS synthetic-test-key private-internal`,
+    }}},code);
   }
 });

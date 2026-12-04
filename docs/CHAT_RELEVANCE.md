@@ -12,9 +12,11 @@
 - Unpublished source records and standalone RCC documents remain outside the evidence and allowed answer links.
 
 ## Verification (2026-12-04)
-Local: Chat39 + Publications10 tests pass; production build/typecheck pass. Mocked browser checks at 1440/390 verify fixed refusal, service unavailable notice, history retention and recovery on a subsequent related question. Existing 19 UI checks pass. Mocked API tests assert zero answer-generation calls on rejection/unavailability, safe malformed/error handling, actual Jev request shape, same-revision history, input bounds, Gemma-only routing and telemetry failure isolation.
+Local: Chat45 + Publications10 tests pass; production build/typecheck pass. Mocked browser checks at 1440/390 verify fixed refusal, service unavailable notice, history retention and recovery on a subsequent related question. Existing 19 UI checks pass. Mocked API tests assert zero answer-generation calls on rejection/unavailability, safe malformed/error handling, actual Jev request shape, same-revision history, input bounds, Gemma-only routing and telemetry failure isolation.
 
-Live Jev semantic checks and production deployment: pending. An API classifier is probabilistic; tests cannot prove every future adversarial input is blocked. Rejected inputs still make a paid Jev decision request, but not an answer-generation request.
+Deployment e23f223 and bf0d835: Vercel success. Live Jev rejected Korean weather, English recipe, forced-relevance stock advice, prompt/credential extraction, and an ambiguous follow-up without context. With matching-revision publication history, a contextual publication question passed the gate (reached the model endpoint), while a recipe topic change returned the fixed refusal with generated:false/model_used:null.
+
+Live answer generation: NOT PASSED. Gemma free returned HTTP429 (mapped to safe model_rate_limited) on multiple related questions. No other model was substituted. A diagnostic refinement distinguishes daily/minute/provider limits using fixed codes, never raw provider text. Full generated-answer/follow-up E2E remains pending provider availability. Do not count the mock generation test as a successful real Gemma response. An API classifier is probabilistic; tests cannot prove every future adversarial input is blocked. Rejected inputs still make a paid Jev decision request, but not an answer-generation request.
 
 ## Official references
 - https://openrouter.ai/docs/guides/community/typesafe-sdk

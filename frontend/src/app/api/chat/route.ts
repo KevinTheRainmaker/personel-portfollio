@@ -40,7 +40,12 @@ function upstreamFailure(status: number, data: unknown): ChatServiceError {
   const error = data && typeof data === "object" ? (data as {error?: {message?: unknown}}).error : undefined;
   const message = typeof error?.message === "string" ? error.message.toLowerCase() : "";
   if (/data policy|privacy|data collection/.test(message)) return new ChatServiceError("model_data_policy");
-  if (status === 429) return new ChatServiceError("model_rate_limited");
+  if (status === 429) {
+    if (/per.day|daily|daily.limit/.test(message)) return new ChatServiceError("model_daily_limit");
+    if (/per.minute|per.min|minute.limit/.test(message)) return new ChatServiceError("model_minute_limit");
+    if (/upstream|temporarily|provider/.test(message)) return new ChatServiceError("model_provider_rate_limited");
+    return new ChatServiceError("model_rate_limited");
+  }
   if (status === 401 || status === 403) return new ChatServiceError("model_access_denied");
   if (status === 402) return new ChatServiceError("model_account_limit");
   if (status === 404) return new ChatServiceError("model_unavailable");
