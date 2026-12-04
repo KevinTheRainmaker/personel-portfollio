@@ -122,7 +122,9 @@ CV: [헤더] → [Education/Experience/Projects | Skills/Awards/Other]. 모바�
 
 ## Kimi Pro Latest 채팅 모델 전환 (2026-12-04)
 - [x] 공식 OpenRouter ID 확인: ~moonshotai/kimi-pro-latest (물결표 포함)
-- [ ] 답변 모델과 회귀·실서비스 검증 기대값 변경, Jev 게이트 유지
-- [ ] 테스트·빌드·보안 검토·Push 및 운영 답변/후속 질문/무관 거절 검증
+- [x] 답변 모델과 회귀·실서비스 검증 기대값 변경, Jev 게이트 유지
+- [x] 테스트·빌드·보안 검토·Push 및 운영 답변/후속 질문/무관 거절 검증
 
 계획 검토: 사용자 지정 Kimi latest 별칭을 단일 답변 모델로 사용하며 기존 OpenRouter 키와 Jev 판정·공개 컨텍스트 제한을 유지한다. 이전 Gemma 제공자 제한 기록은 역사적 검증 결과로 보존한다.
+
+Kimi 검토: c584f84 Vercel success. Chat45 PASS, production build/typecheck PASS, 보안 회귀 없음. 실제 운영8개 PASS: 무관질문5개 고정거절, MagToTheFuture 응답(Kimi, 8.398초), 실제 응답을 이력으로 제공한 후속 발표월 질문(Kimi, 4.297초), 이후 무관 레시피 전환은 생성없이 거절. 발표월 2026년10월 확인. 이전 Gemma 미완료검증은 사용자 모델전환으로 대체되며 Gemma가복구됐다고주장하지않음.
