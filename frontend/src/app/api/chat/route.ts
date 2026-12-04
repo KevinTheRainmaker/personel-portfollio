@@ -31,6 +31,23 @@ async function flushTelemetry(langfuse: Langfuse | null): Promise<void> {
   finally { if (timer !== undefined) clearTimeout(timer); }
 }
 
+class ChatServiceError extends Error {
+  constructor(readonly code: string) { super(code); }
+}
+
+// Only predefined diagnostics cross the HTTP boundary; provider text stays private.
+function upstreamFailure(status: number, data: unknown): ChatServiceError {
+  const error = data && typeof data === "object" ? (data as {error?: {message?: unknown}}).error : undefined;
+  const message = typeof error?.message === "string" ? error.message.toLowerCase() : "";
+  if (/data policy|privacy|data collection/.test(message)) return new ChatServiceError("model_data_policy");
+  if (status === 429) return new ChatServiceError("model_rate_limited");
+  if (status === 401 || status === 403) return new ChatServiceError("model_access_denied");
+  if (status === 402) return new ChatServiceError("model_account_limit");
+  if (status === 404) return new ChatServiceError("model_unavailable");
+  if (status === 400) return new ChatServiceError("model_request_rejected");
+  return new ChatServiceError("model_provider_error");
+}
+
 async function callOpenRouter(messages: { role: string; content: string }[]): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("chat_unavailable");
@@ -45,10 +62,11 @@ async function callOpenRouter(messages: { role: string; content: string }[]): Pr
     },
     body: JSON.stringify({ model: CHAT_MODEL, messages, max_tokens: 1200 }),
   });
-  if (!res.ok) throw new Error("chat_unavailable");
-  const data = await res.json();
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw upstreamFailure(res.status, data);
+  if (data?.error) throw upstreamFailure(typeof data.error.code === "number" ? data.error.code : 502, data);
   const content = data?.choices?.[0]?.message?.content;
-  if (data?.error || typeof content !== "string" || !content.trim()) throw new Error("chat_invalid_response");
+  if (typeof content !== "string" || !content.trim()) throw new ChatServiceError("model_empty_response");
   return content;
 }
 
@@ -86,9 +104,10 @@ export async function POST(req: NextRequest) {
     observe(() => generation?.end({ output: response }));
     observe(() => trace?.update({ output: { response, modelUsed: CHAT_MODEL } }));
     return NextResponse.json({ response, decision, generated: true, model_used: CHAT_MODEL, context_revision: portfolioContextRevision });
-  } catch {
-    observe(() => generation?.end({ output: null, level: "ERROR", statusMessage: "chat_unavailable" }));
-    return NextResponse.json({ error: "Chat service unavailable" }, { status: 503 });
+  } catch (error) {
+    const errorCode = error instanceof ChatServiceError ? error.code : "chat_unavailable";
+    observe(() => generation?.end({ output: null, level: "ERROR", statusMessage: errorCode }));
+    return NextResponse.json({ error: "Chat service unavailable", error_code: errorCode }, { status: 503 });
   } finally {
     // Never expose upstream error bodies, credentials, or telemetry errors to clients.
     await flushTelemetry(langfuse);
