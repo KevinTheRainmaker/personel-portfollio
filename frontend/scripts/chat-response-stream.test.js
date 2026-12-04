@@ -73,4 +73,3 @@ test('non-OK and malformed JSON response reject', async () => {
   await assert.rejects(readChatResponse(new Response('unavailable', { status: 503 }), () => {}));
   await assert.rejects(readChatResponse(Response.json({ response: null }), () => {}));
 });
-

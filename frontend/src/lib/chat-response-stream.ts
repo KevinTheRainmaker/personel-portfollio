@@ -77,4 +77,3 @@ export async function readChatResponse(
     reader.releaseLock();
   }
 }
-

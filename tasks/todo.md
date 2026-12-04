@@ -133,8 +133,10 @@ Kimi 검토: c584f84 Vercel success. Chat45 PASS, production build/typecheck PAS
 - [x] Jev 통과 후 Kimi SSE를 받아 브라우저에 점진 전달, 오류/취소/잘림 처리
 - [x] PC·모바일 공통 전송과 임시 초안 표시, 완료된 검증 응답만 저장
 - [x] 분할 UTF-8/SSE·중단·거절·링크 검증 및 실제 브라우저 점진 표시 회귀 테스트
-- [ ] 빌드·보안 검토·Push·운영 첫 텍스트/완료 시간과 후속 대화 확인
+- [x] 빌드·보안 검토·Push·운영 첫 텍스트/완료 시간과 대화 이력 보존 확인
 
 계획 검토: 기존 JSON 경로는 호환 유지하고 stream:true 요청만 NDJSON(start/delta/done/error)으로 응답한다. Jev 거절/장애는 기존 고정 JSON이며 생성 호출없음. 미완성 초안은 일반 텍스트로 표시하여 검증 전 링크를 활성화하지 않는다. 서버는 최종 validateResponseLinks 이후 done을 전송하고, 클라이언트는 done만 대화에 저장한다. 중단 시 초안 제거·고정 오류 표시, reset/새 요청 경쟁 방지 및 취소를 구현한다. 모델 자체 추론 대기시간을 없앤다고 주장하지 않는다.
 
 스트리밍 로컬 검토: Chat69 PASS, production build/typecheck PASS. 브라우저 기존19결과, 컨텍스트버전·저장회귀, 신규1440/390px 단계별점진표시·초안HTML/링크비활성·미완료저장배제·양쪽화면공유·완료1회·후속이력·reset취소·error/EOF/timeout·IME/중복방지 모두PASS. 서버/클라이언트독립보안검토 차단문제없음. 실운영스트리밍측정대기.
+
+스트리밍 운영 검토: a90224e Vercel success. 실제 Kimi NDJSON59 delta, 첫텍스트8850ms·done9914ms, 최종응답과검증링크정상. stream:true 무관질문은JSON고정거절/생성false PASS. 실제운영브라우저에서도done전draft11회변화·249자관측, draft활성링크없음·완료후공식링크표시PASS. 첫출력전추론지연은남아있으며모델자체속도개선으로오인하지않는다.
