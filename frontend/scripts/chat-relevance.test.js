@@ -26,7 +26,7 @@ const historyModule = loadTs('src/lib/chat-history.ts');
 const answer = (noul=0.95) => ({answers:{portfolio_related:{type:'noul',noul}}});
 
 function harness(options = {}) {
-  const calls = [], timeouts = [], telemetryCalls = [], timers = [], clearedTimers = [];
+  const calls = [], timeouts = [], telemetryCalls = [], timers = [], clearedTimers = [], streamCalls = [];
   function telemetryStep(name) {
     telemetryCalls.push(name);
     if (options.telemetry === name) throw new Error('SENSITIVE_TELEMETRY_ERROR');
@@ -92,8 +92,12 @@ function harness(options = {}) {
     '@/lib/portfolio-context':context,
     '@/lib/chat-history':historyModule,
     '@/lib/chat-relevance':relevance,
+    '@/lib/chat-stream':{createChatStream:(messages,config)=>{
+      streamCalls.push({messages,config,priorCalls:calls.map(call=>call.url)});
+      return {status:200,streamMarker:true};
+    }},
   },globals);
-  return {calls,timeouts,telemetryCalls,timers,clearedTimers,relevance,route,post:body=>route.POST({json:async()=>body})};
+  return {calls,timeouts,telemetryCalls,timers,clearedTimers,streamCalls,relevance,route,post:body=>route.POST({json:async()=>body,signal:options.requestSignal})};
 }
 
 test('JEV adapter sends public evidence, current message and conversation using documented decision contract', async()=>{
@@ -418,5 +422,46 @@ test('429 diagnostics distinguish daily, minute and upstream capacity limits wit
     await assertGenerationFailure({generationStatus:429,generationBody:{error:{
       message:`${message} SENSITIVE_RATE_DETAILS synthetic-test-key private-internal`,
     }}},code);
+  }
+});
+
+
+test('streaming starts only after JEV approval and uses the same sanitized public conversation',async()=>{
+  const requestSignal=new AbortController().signal;
+  const h=harness({requestSignal});
+  const history=[{role:'user',content:'Tell me about MagToTheFuture'},{role:'assistant',content:'Public project'}];
+  const result=await h.post({message:'How does it work?',history,contextRevision:revision,stream:true});
+  assert.equal(result.streamMarker,true);
+  assert.equal(h.streamCalls.length,1);
+  const call=h.streamCalls[0];
+  assert.deepEqual(call.priorCalls,[JEV_URL]);
+  assert.deepEqual(plain(call.messages),[{role:'system',content:evidence},...history,{role:'user',content:'How does it work?'}]);
+  assert.equal(call.config.apiKey,'synthetic-test-key');
+  assert.equal(call.config.model,GENERATION_MODEL);
+  assert.equal(call.config.contextRevision,revision);
+  assert.equal(call.config.signal,requestSignal);
+  assert.equal(typeof call.config.validateLinks,'function');
+  assert.equal(h.calls.filter(call=>call.url===GENERATION_URL).length,0);
+});
+
+test('stream requests still return fixed JSON and never open generation on rejection or gate outage',async()=>{
+  for(const [options,decision] of [[{judgeBody:answer(0)},'unrelated'],[{judgeStatus:503},'unavailable']]){
+    const h=harness(options);
+    const result=await h.post({message:'Unrelated question',history:[],contextRevision:revision,stream:true});
+    assert.equal(result.status,200);
+    assert.equal(result.body.decision,decision);
+    assert.equal(result.body.generated,false);
+    assert.equal(h.streamCalls.length,0);
+    assert.deepEqual(h.calls.map(call=>call.url),[JEV_URL]);
+  }
+});
+
+test('legacy JSON requests do not initialize streaming transport',async()=>{
+  for(const stream of [undefined,false,'true',1]){
+    const h=harness();
+    const result=await h.post({message:'Public question',history:[],contextRevision:revision,stream});
+    assert.equal(result.body.generated,true);
+    assert.equal(h.streamCalls.length,0);
+    assert.deepEqual(h.calls.map(call=>call.url),[JEV_URL,GENERATION_URL]);
   }
 });

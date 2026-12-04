@@ -6,14 +6,11 @@ import { usePathname } from "next/navigation";
 import { useRef, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { ChatMessage } from "@/lib/types";
 import { siteConfig } from "@/lib/profile";
 import { useChatContext } from "@/lib/chat-context";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { TextField } from "@/components/ui/text-field";
-
-const CHAT_ENDPOINT = "/api/chat";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -131,64 +128,22 @@ function IconReset() {
 export default function Sidebar() {
   const pathname = usePathname();
   const {
-    contextRevision,
     messages,
-    setMessages,
     input,
     setInput,
     loading,
-    setLoading,
+    draft,
+    send,
     chatOpen,
     setChatOpen,
     resetChat,
-    acceptResponse,
   } = useChatContext();
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
-
-  async function send(text: string) {
-    const trimmed = text.trim();
-    if (!trimmed || loading) return;
-
-    const userMsg: ChatMessage = { role: "user", content: trimmed };
-    const nextMessages = [...messages, userMsg];
-    setMessages(nextMessages);
-    setInput("");
-    setLoading(true);
-
-    try {
-      const res = await fetch(CHAT_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: trimmed,
-          contextRevision,
-          history: messages
-            .slice(1)
-            .map((m) => ({ role: m.role, content: m.content })),
-        }),
-      });
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      acceptResponse(trimmed, data.response, data.context_revision, nextMessages);
-    } catch {
-      setMessages([
-        ...nextMessages,
-        {
-          role: "assistant",
-          content:
-            "Sorry, I could not reach the chat service right now. Please try again.",
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  }
+    bottomRef.current?.scrollIntoView({ behavior: loading ? "auto" : "smooth", block: "nearest" });
+  }, [messages, loading, draft, chatOpen]);
 
   return (
     <aside
@@ -331,7 +286,17 @@ export default function Sidebar() {
                 </div>
               ))}
 
-              {loading && (
+              {loading && draft && (
+                <div className="flex justify-start" data-chat-draft aria-label="Answer in progress">
+                  <div
+                    className="max-w-[85%] whitespace-pre-wrap break-words text-sm leading-relaxed px-3.5 py-2.5"
+                    style={{ background: "#f0f0ee", color: "var(--dark)", borderRadius: "18px 18px 18px 4px" }}
+                  >
+                    {draft}
+                  </div>
+                </div>
+              )}
+              {loading && !draft && (
                 <div className="flex justify-start">
                   <div
                     className="px-3.5 py-2"

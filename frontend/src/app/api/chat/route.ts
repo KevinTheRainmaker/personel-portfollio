@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Langfuse } from "langfuse";
+import { createChatStream } from "@/lib/chat-stream";
 import { buildSystemPrompt, validateResponseLinks } from "@/lib/chat-prompt";
 import { portfolioContextRevision } from "@/lib/portfolio-context";
 import { selectCurrentHistory } from "@/lib/chat-history";
@@ -104,6 +105,22 @@ export async function POST(req: NextRequest) {
   try { langfuse = getLangfuse(); } catch { /* optional telemetry */ }
   const trace = observe(() => langfuse?.trace({ name: "portfolio-chat", input: { message, historyLength: history.length }, metadata: { relevance: decision } }));
   const generation = observe(() => trace?.generation({ name: "openrouter-completion", input: messages, model: CHAT_MODEL }));
+  if (body.stream === true) {
+    return createChatStream(messages, {
+      apiKey: process.env.OPENROUTER_API_KEY ?? "", model: CHAT_MODEL,
+      contextRevision: portfolioContextRevision, signal: req.signal,
+      validateLinks: validateResponseLinks,
+      onComplete: async response => {
+        observe(() => generation?.end({ output: response }));
+        observe(() => trace?.update({ output: { response, modelUsed: CHAT_MODEL } }));
+        await flushTelemetry(langfuse);
+      },
+      onError: async () => {
+        observe(() => generation?.end({ output: null, level: "ERROR", statusMessage: "chat_stream_interrupted" }));
+        await flushTelemetry(langfuse);
+      },
+    });
+  }
   try {
     const response = validateResponseLinks(await callOpenRouter(messages));
     observe(() => generation?.end({ output: response }));
