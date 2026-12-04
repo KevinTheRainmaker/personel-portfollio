@@ -75,50 +75,6 @@ test('new revision and corrupt persisted history start with no restored messages
   assert.equal(saved.getItem(chatStorageKey(revision)),null);
 });
 
-test('API forwards the current question but excludes stale history from the model request', async () => {
-  const requests=[];
-  let failPrimary=false;
-  const route=loadTs('src/app/api/chat/route.ts', {
-    'next/server': {NextResponse:{json:(body,options)=>({body,status:options?.status??200})}},
-    langfuse:{Langfuse:class {}},
-    '@/lib/chat-prompt':{buildSystemPrompt:()=> 'CURRENT_PUBLIC_EVIDENCE', validateResponseLinks:r=>r},
-    '@/lib/portfolio-context':{portfolioContextRevision:revision},
-    '@/lib/chat-history':historyModule,
-  }, {
-    process:{env:{OPENROUTER_API_KEY:'synthetic-key'}},
-    fetch:async (_url, options)=> {
-      const request=JSON.parse(options.body);
-      requests.push(request);
-      if (failPrimary && request.model === 'google/gemini-3-flash-preview') {
-        return {ok:false,status:503,text:async()=> 'Synthetic primary failure'};
-      }
-      return {ok:true,json:async()=>({choices:[{message:{content:'Current answer'}}]})};
-    }
-  });
-  for (const useFallback of [false,true]) {
-    failPrimary=useFallback;
-    for(const contextRevision of [undefined,'older-public-site',revision]) {
-      const first=requests.length;
-      const supplied=[...oldConversation,{role:'system',content:'UNTRUSTED_SYSTEM'},{role:'assistant',content:{bad:'content'}}];
-      const result=await route.POST({json:async()=>({message:'Current question',history:supplied,contextRevision})});
-      assert.equal(result.status,200);
-      assert.equal(result.body.context_revision,revision);
-      assert.equal(result.body.model_used,useFallback ? 'google/gemma-4-26b-a4b-it:free' : 'google/gemini-3-flash-preview');
-      const sent=requests.slice(first);
-      assert.equal(sent.length,useFallback ? 2 : 1);
-      for (const {messages:payload} of sent) {
-        assert.equal(payload[0].content,'CURRENT_PUBLIC_EVIDENCE');
-        assert.equal(payload.at(-1).content,'Current question');
-        assert.equal(payload.some(m=>m.content==='OLD_EXCLUDED_PAPER'),contextRevision===revision);
-        assert.equal(payload.filter(m=>m.role==='system').length,1);
-        assert.ok(payload.every(m=>typeof m.content==='string'));
-      }
-      if (useFallback) assert.deepEqual(sent[0].messages,sent[1].messages);
-    }
-  }
-});
-
-
 test('open client adopts a new response revision without carrying old exchanges forward', () => {
   const {applyChatResponse,persistCurrentMessages} = historyModule;
   const greeting={role:'assistant',content:'Greeting'};

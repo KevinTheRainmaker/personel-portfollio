@@ -104,3 +104,13 @@ CV: [헤더] → [Education/Experience/Projects | Skills/Awards/Other]. 모바�
 로컬 검토: chat22/Publications10 PASS, production build/typecheck PASS. RCC 브라우저8결과 PASS(1440/390 직접200·noindex·canonical·no nav/chat/form/storage·포트폴리오4페이지 진입링크없음), 기존 UI19결과 PASS. PC 소개/모바일 정책 스크린샷 읽기·줄바꿈 확인. 운영 배포 대기.
 
 운영 검토: 8189d66 Vercel success, 실제 도메인 RCC8 검증 PASS. 두 URL HTTP200/로그인없음, 1440/390 정상표시, 기존4페이지 진입링크없음. 독립 보안 검토 차단급 없음. Cloud 승인·토큰 복구는 별도 사용자 단계.
+
+## OpenRouter Jev 관련성 판정과 Gemma 채팅 (2026-12-04)
+- [x] 공식 Jev Decisions 요청/응답 계약 확인 및 현재 공개 컨텍스트·대화 이력 경계 설계
+- [x] 기존 OpenRouter 키로 판정 후에만 Gemma free 답변 생성, 무관 입력 고정 거절 및 오류 시 생성 차단
+- [x] 관련/무관/후속 질문/주제 전환/주입/장애·기존 공개 근거 회귀 테스트와 빌드
+- [ ] 보안 검토, 실제 API 검증, 커밋·Push·운영 배포 확인
+
+계획 검토: 공식 /api/alpha/decisions의 typesafe/jev-1.13 noul 점수를 사용한다. 웹사이트 공개 projection만 근거로 제공하며 같은 revision의 최근 대화를 지시 대상 해석에만 활용한다. 과거 대화는 새 공개 사실이나 허가가 아니다. 무관·불확실한 질문은 고정 거절, 판정 장애는 별도 고정 안내로 처리하고 두 경우 모두 chat/completions를 호출하지 않는다. 답변 모델은 google/gemma-4-26b-a4b-it:free 하나만 사용한다. 키는 서버 환경변수만 읽고 노출하지 않는다. 기존 RCC 경로/비공개 원고 제외와 SEO 변경을 보존한다.
+
+로컬 검토: Chat39/Publications10 PASS, production build/typecheck PASS. 브라우저 기존19결과와 거절/판정장애/후속재개 1440·390px PASS. 보안 검토의 telemetry 예외·무한대기 문제를 격리하고 1.5초 상한 회귀 검증. 실제 Jev 정확도와 운영 키 사용은 배포 후 별도 확인 예정. 모의 판정 결과를 실제 정확도로 주장하지 않는다.
