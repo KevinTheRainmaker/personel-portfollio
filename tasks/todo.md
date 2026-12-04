@@ -119,3 +119,10 @@ CV: [헤더] → [Education/Experience/Projects | Skills/Awards/Other]. 모바�
 운영 중간 검토: e23f223/bf0d835 Vercel success. 실제 Jev 무관 질문5종 및 관련대화 후 주제전환 거절 PASS. 같은revision의 문맥 의존 후속 질문은 판정 통과하여 생성 단계까지 도달. 단, 지정 Gemma free는 HTTP429 요청제한으로 실제 답변 생성 미검증. 다른 모델 대체 없음. 고정 오류 코드 분류·텔레메트리 격리 포함 Chat45 PASS.
 
 최종 운영 확인: 13384b7 Vercel success. 실제 오류 model_provider_rate_limited로 무료 Gemma 제공자측429확인. 일일계정쿼터라고추정하지않음. 모델변경·키교체·개인정보설정완화없음. 실제생성미완료상태명시,재현스크립트보관.
+
+## Kimi Pro Latest 채팅 모델 전환 (2026-12-04)
+- [x] 공식 OpenRouter ID 확인: ~moonshotai/kimi-pro-latest (물결표 포함)
+- [ ] 답변 모델과 회귀·실서비스 검증 기대값 변경, Jev 게이트 유지
+- [ ] 테스트·빌드·보안 검토·Push 및 운영 답변/후속 질문/무관 거절 검증
+
+계획 검토: 사용자 지정 Kimi latest 별칭을 단일 답변 모델로 사용하며 기존 OpenRouter 키와 Jev 판정·공개 컨텍스트 제한을 유지한다. 이전 Gemma 제공자 제한 기록은 역사적 검증 결과로 보존한다.

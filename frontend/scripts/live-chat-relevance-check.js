@@ -17,7 +17,7 @@ async function ask(message, history=[], contextRevision) {
   }
   const q='고강빈의 MagToTheFuture는 어떤 연구이고 언제 발표됐어?';
   const related=await ask(q,[],rev); results.push(related); console.log(JSON.stringify(related));
-  if(!related.generated||related.model_used!=='google/gemma-4-26b-a4b-it:free') throw new Error('Related Gemma response failed');
+  if(!related.generated||related.model_used!=='~moonshotai/kimi-pro-latest') throw new Error('Related Kimi response failed');
   const history=[{role:'user',content:q},{role:'assistant',content:related.response}];
   const follow=await ask('그 논문의 발표 월은?',history,rev); results.push(follow); console.log(JSON.stringify(follow));
   if(!follow.generated) throw new Error('Contextual follow-up rejected');

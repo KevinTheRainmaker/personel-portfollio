@@ -7,7 +7,7 @@
 - Jev receives only the current public-site projection, the current message and the same-revision recent conversation (up to 12 messages / 16,000 characters). A message is at most 4,000 characters. History resolves references; it does not establish portfolio facts or permission for a new unrelated topic.
 - `unrelated`: HTTP200 fixed Korean/English refusal, `generated:false`, `model_used:null`. No chat/completions request.
 - `unavailable`: HTTP200 distinct fixed retry notice, `generated:false`, `model_used:null`. No chat/completions request, no fail-open fallback.
-- `related`: answer generated only by `google/gemma-4-26b-a4b-it:free`. No paid/alternate model fallback. Generation failure returns a safe HTTP503.
+- `related`: answer generated only by `~moonshotai/kimi-pro-latest` (updated at user request on 2026-12-04). No alternate model fallback. Generation failure returns a safe HTTP503.
 - Jev timeout 12s; generation timeout 40s; optional telemetry flush bound 1.5s; server maximum duration 60s.
 - Unpublished source records and standalone RCC documents remain outside the evidence and allowed answer links.
 
@@ -26,3 +26,6 @@ Live answer generation: NOT PASSED. Gemma free returned HTTP429 (mapped to safe 
 
 ## Final deployment check
 13384b7 Vercel success. Production returned `model_provider_rate_limited` (HTTP503 at the app boundary; upstream429) for a related public research question. This identifies an upstream provider limit, not a confirmed account daily quota. No alternative model or privacy/account setting was changed. Real Gemma answer and generated-answer follow-up E2E remain blocked; the reproducible `node scripts/live-chat-relevance-check.js` exits nonzero at that step until the provider recovers. Final independent security review found no remaining new issue.
+
+## Kimi Pro Latest migration (2026-12-04)
+The user selected `~moonshotai/kimi-pro-latest` after the Gemma free provider limit. The leading tilde is part of the official OpenRouter model ID. This alias tracks the latest Kimi Pro release; it is not a pinned snapshot. Jev, current public evidence/history and fixed refusal behavior remain unchanged. Live Kimi verification pending deployment.
