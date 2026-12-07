@@ -5,7 +5,35 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
-export const metadata: Metadata = portfolioPageMetadata("/", siteConfig.name, siteConfig.bio);
+export const metadata: Metadata = {
+  ...portfolioPageMetadata(
+    "/",
+    "Kangbeen Ko (고강빈) | Human–AI Interaction, GIST",
+    "Kangbeen Ko (고강빈) is a Ph.D. student at GIST’s HCIS Lab researching human–AI interaction, human agency, and human augmentation.",
+  ),
+  title: { absolute: "Kangbeen Ko (고강빈) | Human–AI Interaction, GIST" },
+};
+
+
+const profileStructuredData = {
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  url: new URL("/", siteConfig.baseUrl).href,
+  mainEntity: {
+    "@type": "Person",
+    "@id": new URL("/#kangbeen-ko", siteConfig.baseUrl).href,
+    name: siteConfig.name,
+    alternateName: "고강빈",
+    url: new URL("/", siteConfig.baseUrl).href,
+    affiliation: {
+      "@type": "CollegeOrUniversity",
+      name: "Gwangju Institute of Science and Technology",
+      alternateName: "GIST",
+      url: "https://www.gist.ac.kr/",
+    },
+    sameAs: [siteConfig.links.scholar, siteConfig.links.linkedin, siteConfig.links.github],
+  },
+};
 
 function IconEmail() {
   return (
@@ -69,6 +97,12 @@ export default function HomePage() {
 
   return (
     <div className="px-4 py-8 md:px-12 md:py-12 w-full">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(profileStructuredData).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* Welcome section */}
       <section className="flex flex-col-reverse md:flex-row md:items-start md:justify-between gap-6 md:gap-10 mb-12">
         <div className="flex-1 min-w-0">

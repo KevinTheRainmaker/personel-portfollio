@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import { profile, publishedPublications, siteConfig } from "@/lib/profile";
 
 export const metadata: Metadata = {
-  title: "Curriculum Vitae",
   ...portfolioPageMetadata(
     "/cv",
-    `Curriculum Vitae · ${siteConfig.name}`,
-    `Academic CV for ${siteConfig.name} — education, publications, experience, projects, and awards.`,
+    "Academic CV · Kangbeen Ko (고강빈)",
+    "Academic CV of Kangbeen Ko (고강빈), a Ph.D. student at GIST’s HCIS Lab, with education, publications, research experience, and awards.",
   ),
+  title: { absolute: "Academic CV · Kangbeen Ko (고강빈)" },
 };
 
 function ParsedText({ text }: { text: string }) {
