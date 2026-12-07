@@ -5,12 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Research",
   ...portfolioPageMetadata(
     "/research",
-    `Research · ${siteConfig.name}`,
-    `Research interests and focus areas of ${siteConfig.name}`,
+    "Human–AI Interaction Research · Kangbeen Ko",
+    "Kangbeen Ko’s research at GIST explores human agency in AI-assisted programming, how people delegate work to AI, and human augmentation.",
   ),
+  title: { absolute: "Human–AI Interaction Research · Kangbeen Ko" },
 };
 
 const researchPhilosophy = `${siteConfig.bio} ${siteConfig.bio2}`;
