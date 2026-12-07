@@ -3,16 +3,16 @@ import { portfolioPageMetadata } from "@/lib/page-metadata";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { portfolioPublications, siteConfig } from "@/lib/profile";
+import { portfolioPublications } from "@/lib/profile";
 import PublicationMedia from "@/components/PublicationMedia";
 
 export const metadata: Metadata = {
-  title: "Publications",
   ...portfolioPageMetadata(
     "/papers",
-    `Publications · ${siteConfig.name}`,
-    "Academic publications and research papers by Kangbeen Ko.",
+    "HCI Publications · Kangbeen Ko",
+    "Published HCI papers by Kangbeen Ko, including LEGOLAS (CHI 2025 Extended Abstracts), an LLM-augmented system for learning golf skills.",
   ),
+  title: { absolute: "HCI Publications · Kangbeen Ko" },
 };
 
 function getAuthorPosition(authors: string): number | null {
