@@ -27,16 +27,21 @@ function harness(options={}) {
   };
   const source=fs.readFileSync(path.join(__dirname,'../src/lib/chat-stream.ts'),'utf8');
   const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const clock=options.now ? {now:options.now} : Date;
+  const metricsSource=fs.readFileSync(path.join(__dirname,'../src/lib/chat-metrics.ts'),'utf8');
+  const metricsOutput=ts.transpileModule(metricsSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const metricsExports={};
+  vm.runInNewContext(metricsOutput,{exports:metricsExports,Date:clock});
   const exports={};
   vm.runInNewContext(output,{
-    exports,require:name=>{throw new Error(`Unexpected import ${name}`);},fetch,
+    exports,require:name=>{assert.equal(name,'./chat-metrics');return metricsExports;},fetch,
     Response,ReadableStream,TextEncoder,TextDecoder,AbortController,AbortSignal,DOMException,
-    URL,JSON,Date,Number,Uint8Array,console,
+    URL,JSON,Date:clock,Number,Uint8Array,console,
     setTimeout:options.fakeTimers?(callback,ms)=>{const id=timers.length+1;timers.push({id,callback,ms});return id;}:setTimeout,
     clearTimeout:options.fakeTimers?id=>cleared.push(id):clearTimeout,
   });
   const config={apiKey:'synthetic-key',model,contextRevision:revision,signal:options.signal,
-    validateLinks:options.validateLinks||((text)=>text),onComplete:value=>completions.push(value)};
+    validateLinks:options.validateLinks||((text)=>text),onComplete:(value,metrics)=>completions.push({value,metrics})};
   return {calls,timers,cleared,completions,body,
     open:()=>exports.createChatStream(messages,config),
     send:text=>upstream.enqueue(typeof text==='string'?encoder.encode(text):text),
@@ -204,4 +209,49 @@ test('oversized frames, invalid UTF-8 and non-string deltas fail closed',async()
     const h=harness();const response=await h.open();h.send(input);h.close();
     assertInterrupted(await events(response));
   }
+});
+
+
+test('final usage-only snapshot after stop is measured once and delivered to callback without changing generation payload',async()=>{
+  const wire=sse({provider:'Google Vertex',model:'vendor/model-v1',usage:{prompt_tokens:10,completion_tokens:1},choices:[]})+
+    sse(chunk('Public answer'))+sse(chunk('','stop'))+
+    sse({choices:[],usage:{prompt_tokens:250,completion_tokens:25,
+      prompt_tokens_details:{cached_tokens:200,cache_write_tokens:0},completion_tokens_details:{reasoning_tokens:4}}})+sse('[DONE]');
+  const {h,items}=await run(wire,{now:()=>1000});
+  const done=items.at(-1);
+  const expected={prompt_tokens:250,completion_tokens:25,cached_tokens:200,cache_write_tokens:0,
+    reasoning_tokens:4,provider:'Google Vertex',model:'vendor/model-v1',first_content_ms:0,total_ms:0};
+  assert.deepEqual(done.metrics,expected);
+  assert.equal(h.completions.length,1);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.completions[0])),{value:'Public answer',metrics:expected});
+  assert.deepEqual(h.calls[0].payload,{model,messages,max_tokens:1200,stream:true});
+});
+
+test('first content timing excludes reasoning and remains fixed across later deltas',async()=>{
+  let now=1000;
+  const h=harness({now:()=>now});
+  const response=await h.open();
+  h.send(sse({choices:[{delta:{reasoning:'SENSITIVE_REASONING'},finish_reason:null}]}));
+  await new Promise(setImmediate);
+  now=1120;h.send(sse(chunk('First')));
+  await new Promise(setImmediate);
+  now=1400;h.send(sse(chunk(' second')));
+  await new Promise(setImmediate);
+  now=1900;h.send(sse(chunk('','stop'))+sse('[DONE]'));h.close();
+  const items=await events(response);
+  assert.equal(items.at(-1).metrics.first_content_ms,120);
+  assert.equal(items.at(-1).metrics.total_ms,900);
+  assert.equal(items.at(-1).metrics.prompt_tokens,null);
+  assert.doesNotMatch(JSON.stringify(items),/SENSITIVE_/);
+});
+
+test('unsafe identity and unused raw fields never enter stream metrics',async()=>{
+  const wire=sse({provider:'SENSITIVE_PROVIDER\nAuthorization: Bearer key',model:'https://SENSITIVE_MODEL.invalid',
+    id:'SENSITIVE_GENERATION_ID',usage:{prompt_tokens:'10',completion_tokens:-1,raw:'SENSITIVE_USAGE'},
+    choices:[{delta:{content:'Public answer'},finish_reason:'stop'}]})+sse('[DONE]');
+  const {items}=await run(wire);
+  const metrics=items.at(-1).metrics;
+  assert.equal(metrics.provider,null);assert.equal(metrics.model,null);
+  assert.equal(metrics.prompt_tokens,null);assert.equal(metrics.completion_tokens,null);
+  assert.doesNotMatch(JSON.stringify(items),/SENSITIVE_|Authorization|Bearer/);
 });

@@ -110,8 +110,8 @@ export async function POST(req: NextRequest) {
       apiKey: process.env.OPENROUTER_API_KEY ?? "", model: CHAT_MODEL,
       contextRevision: portfolioContextRevision, signal: req.signal,
       validateLinks: validateResponseLinks,
-      onComplete: async response => {
-        observe(() => generation?.end({ output: response }));
+      onComplete: async (response, metrics) => {
+        observe(() => generation?.end({ output: response, metadata: { cache: metrics } }));
         observe(() => trace?.update({ output: { response, modelUsed: CHAT_MODEL } }));
         await flushTelemetry(langfuse);
       },

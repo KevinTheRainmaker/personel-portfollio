@@ -1,3 +1,5 @@
+import { createChatMetrics, type ChatMetrics } from "./chat-metrics";
+
 type Message = { role: string; content: string };
 type Options = {
   apiKey: string;
@@ -5,12 +7,13 @@ type Options = {
   contextRevision: string;
   signal?: AbortSignal;
   validateLinks: (text: string) => string;
-  onComplete?: (text: string) => Promise<void>;
+  onComplete?: (text: string, metrics: ChatMetrics) => Promise<void>;
   onError?: () => Promise<void>;
 };
 
 /** Forward only public answer deltas, never reasoning, provider diagnostics or credentials. */
 export function createChatStream(messages: Message[], options: Options): Response {
+  const metrics = createChatMetrics();
   const abort = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   let closed = false;
@@ -52,6 +55,7 @@ export function createChatStream(messages: Message[], options: Options): Respons
             const frame = JSON.parse(data);
             if (!frame || typeof frame !== "object" || frame.error) throw new Error("stream_failed");
             if (!Array.isArray(frame.choices)) throw new Error("invalid_frame");
+            metrics.observeFrame(frame);
             const choice = frame.choices.find((item: { index?: number }) => item?.index === 0) ?? frame.choices[0];
             if (!choice) return; // Usage-only frame.
             if (choice.finish_reason != null) {
@@ -63,6 +67,7 @@ export function createChatStream(messages: Message[], options: Options): Respons
             if (text) {
               answer += text;
               if (answer.length > 64000) throw new Error("answer_too_large");
+              metrics.markContent();
               emit({ type: "delta", text });
             }
           };
@@ -87,9 +92,10 @@ export function createChatStream(messages: Message[], options: Options): Respons
           }
           if (abort.signal.aborted || !done || finish !== "stop" || !answer.trim()) throw new Error("incomplete_stream");
           const response = options.validateLinks(answer);
-          emit({ type: "done", response, context_revision: options.contextRevision,
+          const measured = metrics.snapshot();
+          emit({ type: "done", response, metrics: measured, context_revision: options.contextRevision,
             decision: "related", generated: true, model_used: options.model });
-          try { await options.onComplete?.(response); } catch { /* optional telemetry */ }
+          try { await options.onComplete?.(response, measured); } catch { /* optional telemetry */ }
         } catch {
           emit({ type: "error", error_code: "chat_stream_interrupted" });
           try { await options.onError?.(); } catch { /* optional telemetry */ }
