@@ -6,7 +6,7 @@ const ts = require('typescript');
 const test = require('node:test');
 const encoder = new TextEncoder();
 const revision = 'current-public-revision';
-const model = '~moonshotai/kimi-pro-latest';
+const model = 'openai/gpt-6-luna';
 const messages = [{role:'system',content:'PUBLIC_CONTEXT'},{role:'user',content:'Explain this research'}];
 const chunk = (content, finish_reason=null) => ({choices:[{index:0,delta:{content},finish_reason}]});
 const sse = data => `data: ${typeof data==='string'?data:JSON.stringify(data)}\n\n`;

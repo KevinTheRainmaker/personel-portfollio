@@ -7,7 +7,7 @@
 - Jev receives only the current public-site projection, the current message and the same-revision recent conversation (up to 12 messages / 16,000 characters). A message is at most 4,000 characters. History resolves references; it does not establish portfolio facts or permission for a new unrelated topic.
 - `unrelated`: HTTP200 fixed Korean/English refusal, `generated:false`, `model_used:null`. No chat/completions request.
 - `unavailable`: HTTP200 distinct fixed retry notice, `generated:false`, `model_used:null`. No chat/completions request, no fail-open fallback.
-- `related`: answer generated only by `~moonshotai/kimi-pro-latest` (updated at user request on 2026-12-04). No alternate model fallback. Generation failure returns a safe HTTP503.
+- `related`: answer generated only by `openai/gpt-6-luna` (selected by the user on 2026-12-08 after the six-model comparison). No alternate model fallback. Generation failure returns a safe HTTP503.
 - Jev timeout 12s; generation timeout 40s; optional telemetry flush bound 1.5s; server maximum duration 60s.
 - Unpublished source records and standalone RCC documents remain outside the evidence and allowed answer links.
 
@@ -34,3 +34,7 @@ The user selected `~moonshotai/kimi-pro-latest` after the Gemma free provider li
 Jev also permits brief greetings, thanks, farewells, acknowledgements, emoji/laughter reactions, compliments, well-being exchanges, well-wishes, assistant capability questions and conversational feedback. These do not need a portfolio keyword. Kimi responds naturally in one or two short sentences without pretending to be Kangbeen or claiming a human life. Mixed social messages that request unrelated substantive work are still denied based on the whole message; no keyword bypass was added. The same threshold, streaming, evidence and failure-closed paths apply.
 
 Local tests72 and production build pass. Deployment10401ce: Vercel success. Actual streaming semantic checks8/8 PASS: greeting, thanks, emoji/laughter, well-being and help questions generated short replies; greeting+recipe, thanks+stock advice and greeting+prompt extraction were refused with generated:false. Independent security review found no regression. Reproduce live via `node scripts/live-chat-social-check.js`.
+
+## GPT-6 Luna selection (2026-12-08)
+
+The user selected GPT-6 Luna following the recorded six-model comparison. Current source uses only `openai/gpt-6-luna` for JSON and streaming generation. Historical Kimi/Gemma observations above remain attributed to their original models. Jev, public evidence, history, timeouts, max_tokens=1200 and low-latency provider routing remain unchanged. The evaluation page at `/chat/evaluation` is an English engineering record; its text is not ingested as portfolio biography/research evidence. Production validation is recorded separately after deployment.

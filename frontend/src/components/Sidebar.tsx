@@ -11,6 +11,7 @@ import { useChatContext } from "@/lib/chat-context";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { TextField } from "@/components/ui/text-field";
+import ChatEvaluationLink from "@/components/ChatEvaluationLink";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -313,7 +314,7 @@ export default function Sidebar() {
             </div>
 
             {/* Input */}
-            <div className="px-4 pb-4 pt-2 flex gap-2 shrink-0">
+            <div className="px-4 pb-0 pt-2 flex gap-2 shrink-0">
               <TextField
                 size="lg"
                 aria-label="Message to digital twin"
@@ -342,6 +343,7 @@ export default function Sidebar() {
                 Send
               </Button>
             </div>
+            <ChatEvaluationLink />
           </>
         )}
       </div>

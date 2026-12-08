@@ -174,3 +174,11 @@ test('complete evidence and policies remain in a date-independent prefix',()=>{
   assert.ok(!day1.includes(contextModule.portfolioContext));
   assert.ok(before.includes('LIGHT CONVERSATION'));
 });
+
+
+test('engineering evaluation records stay separate from portfolio evidence and answer-link grounding',()=>{
+  assert.ok(!contextModule.portfolioPageLinks.some(link=>link.startsWith('/chat/evaluation')));
+  for(const marker of ['openai/gpt-6-luna','model-comparison-results','chat-cache-optimized-latency'])assert.ok(!prompt.includes(marker));
+  const result=validateResponseLinks('[Notes](/chat/evaluation)');
+  assert.ok(!result.includes('](/chat/evaluation)'));
+});

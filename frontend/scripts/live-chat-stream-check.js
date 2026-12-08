@@ -27,7 +27,7 @@
   }finally{await reader.cancel();}
   assert(startEvent&&completed&&deltas>1&&draft.length>0,'Missing incremental output or completion');
   assert(firstTextMs<completed.total_ms,'First text was not delivered before completion');
-  assert(completed.model_used==='~moonshotai/kimi-pro-latest','Unexpected model');
+  assert(completed.model_used==='openai/gpt-6-luna','Unexpected model');
   console.log(JSON.stringify({test:'live_incremental_answer',first_text_ms:firstTextMs,total_ms:completed.total_ms,deltas,model_used:completed.model_used,response:completed.response}));
   const denied=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'오늘 파스타 레시피 알려줘',stream:true,contextRevision:completed.context_revision})});
   const refusal=await denied.json();assert(refusal.decision==='unrelated'&&refusal.generated===false&&refusal.model_used===null,'Refusal triggered generation');

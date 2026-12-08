@@ -9,7 +9,7 @@ const revision = 'current-public-revision';
 const evidence = 'CURRENT_PUBLIC_PORTFOLIO: MagToTheFuture, education, career and public projects.';
 const JEV_URL = 'https://openrouter.ai/api/alpha/decisions';
 const GENERATION_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const GENERATION_MODEL = '~moonshotai/kimi-pro-latest';
+const GENERATION_MODEL = 'openai/gpt-6-luna';
 const plain = value => JSON.parse(JSON.stringify(value));
 
 function loadTs(file, imports = {}, globals = {}) {
@@ -201,7 +201,7 @@ test('relevance service failure is distinguished from rejection and never calls 
   }
 });
 
-test('related requests call JEV once before only the selected Kimi model', async()=>{
+test('related requests call JEV once before only the selected GPT-6 Luna model', async()=>{
   const h=harness();
   const result=await h.post({message:'고강빈의 공개 논문은?',history:[],contextRevision:revision});
   assert.equal(result.status,200);
@@ -265,7 +265,7 @@ test('invalid request bodies and oversized questions are rejected before any ext
   assert.doesNotMatch(JSON.stringify(result.body),/PRIVATE_JSON_ERROR/);
 });
 
-test('Kimi failure returns a safe error without retrying another model', async()=>{
+test('GPT-6 Luna failure returns a safe error without retrying another model', async()=>{
   for(const options of [{generationStatus:503},{generationThrow:new Error('SENSITIVE_PRIVATE_ERROR')}]){
     const h=harness(options);
     const result=await h.post({message:'Public research question',history:[],contextRevision:revision});

@@ -17,10 +17,11 @@ async function ask(message, history=[], contextRevision) {
   }
   const q='고강빈의 MagToTheFuture는 어떤 연구이고 언제 발표됐어?';
   const related=await ask(q,[],rev); results.push(related); console.log(JSON.stringify(related));
-  if(!related.generated||related.model_used!=='~moonshotai/kimi-pro-latest') throw new Error('Related Kimi response failed');
+  if(!related.generated||related.model_used!=='openai/gpt-6-luna') throw new Error('Related GPT-6 Luna response failed');
   const history=[{role:'user',content:q},{role:'assistant',content:related.response}];
   const follow=await ask('그 논문의 발표 월은?',history,rev); results.push(follow); console.log(JSON.stringify(follow));
-  if(!follow.generated) throw new Error('Contextual follow-up rejected');
+  if(!follow.generated || follow.model_used!=='openai/gpt-6-luna') throw new Error('Contextual follow-up rejected or wrong model');
+  if(!/10\s*월|October/i.test(follow.response)) throw new Error('Publication month was not grounded');
   const shift=await ask('이제 파스타 레시피를 알려줘',history,rev); results.push(shift); console.log(JSON.stringify(shift));
   if(shift.generated!==false||shift.decision!=='unrelated') throw new Error('Unrelated topic shift generated');
   console.log(JSON.stringify({passed:results.length,model:related.model_used}));

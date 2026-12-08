@@ -7,7 +7,7 @@ import { selectCurrentHistory } from "@/lib/chat-history";
 import { boundChatHistory, decidePortfolioRelevance, fixedChatReply, MAX_MESSAGE_CHARS } from "@/lib/chat-relevance";
 
 export const maxDuration = 60;
-const CHAT_MODEL = "~moonshotai/kimi-pro-latest";
+const CHAT_MODEL = "openai/gpt-6-luna";
 
 function getLangfuse(): Langfuse | null {
   const publicKey = process.env.LANGFUSE_PUBLIC_KEY;

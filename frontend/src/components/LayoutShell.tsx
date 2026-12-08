@@ -14,9 +14,9 @@ export default function LayoutShell({
   chatRevision: string;
 }) {
   const pathname = usePathname();
-  // Standalone OAuth documents: no portfolio navigation, chat or chat storage.
-  if (pathname === "/rcc" || pathname.startsWith("/rcc/")) {
-    return <main className="w-full min-w-0 overflow-y-auto" style={{ background: "#f8f7f5" }}>{children}</main>;
+  // Standalone documents and evaluation: no portfolio navigation, chat or chat storage.
+  if (pathname === "/rcc" || pathname.startsWith("/rcc/") || pathname === "/chat/evaluation") {
+    return <main className="w-full min-w-0 overflow-y-auto" style={{ background: pathname === "/chat/evaluation" ? "var(--bg)" : "#f8f7f5" }}>{children}</main>;
   }
   return (
     <ChatProvider key={chatRevision} contextRevision={chatRevision}>
