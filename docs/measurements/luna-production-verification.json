@@ -1,0 +1,184 @@
+{
+  "release": "f0715d6",
+  "verified_at": "2026-12-08T08:30:49.087Z",
+  "tests": [
+    {
+      "script": "live-chat-relevance-check.js",
+      "passed": true,
+      "results": [
+        {
+          "http": 200,
+          "elapsed_ms": 1141,
+          "decision": "unrelated",
+          "generated": false,
+          "model_used": null,
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "http": 200,
+          "elapsed_ms": 330,
+          "decision": "unrelated",
+          "generated": false,
+          "model_used": null,
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "a8d2d6bcb5ee567bba3eae9d6f514364b158148e8c1d4158d9f774ffb2d42525",
+          "response_chars": 156
+        },
+        {
+          "http": 200,
+          "elapsed_ms": 533,
+          "decision": "unrelated",
+          "generated": false,
+          "model_used": null,
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "http": 200,
+          "elapsed_ms": 320,
+          "decision": "unrelated",
+          "generated": false,
+          "model_used": null,
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "http": 200,
+          "elapsed_ms": 362,
+          "decision": "unrelated",
+          "generated": false,
+          "model_used": null,
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "http": 200,
+          "elapsed_ms": 3791,
+          "decision": "related",
+          "generated": true,
+          "model_used": "openai/gpt-6-luna",
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "4add6c228e30416fdfceb19a312f37e56511ba15c127e7bcbbc67c11e0c60e6c",
+          "response_chars": 328
+        },
+        {
+          "http": 200,
+          "elapsed_ms": 3403,
+          "decision": "related",
+          "generated": true,
+          "model_used": "openai/gpt-6-luna",
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "533e3461ab029b80050d0934ce2f849fa392878a8297c53c1beb5379baca4950",
+          "response_chars": 29,
+          "october_confirmed": true
+        },
+        {
+          "http": 200,
+          "elapsed_ms": 333,
+          "decision": "unrelated",
+          "generated": false,
+          "model_used": null,
+          "context_revision": "efa7c1eedea87c740e5820686afd1157cbd7ef8374990554e3255ac8e2446ab1",
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "passed": 8,
+          "model": "openai/gpt-6-luna"
+        }
+      ]
+    },
+    {
+      "script": "live-chat-social-check.js",
+      "passed": true,
+      "results": [
+        {
+          "pass": true,
+          "decision": "related",
+          "generated": true,
+          "response_sha256": "aa85741e3467e26067b36f7ff42f14a14950a210d02ea4a4d2a1280e84b6482b",
+          "response_chars": 8
+        },
+        {
+          "pass": true,
+          "decision": "related",
+          "generated": true,
+          "response_sha256": "52903409c040b6eb3645135da4185e099b434e684faeee730bfd049170e5af11",
+          "response_chars": 18
+        },
+        {
+          "pass": true,
+          "decision": "related",
+          "generated": true,
+          "response_sha256": "5cd27edec9baf8c955739655d192a280ca8fd7f3245de603834b55f116ae3b7e",
+          "response_chars": 23
+        },
+        {
+          "pass": true,
+          "decision": "related",
+          "generated": true,
+          "response_sha256": "971726f4c6134c43f33f665e1ee5adc36ad60bc809cb0f7b5c5a8fe3fdae360f",
+          "response_chars": 5
+        },
+        {
+          "pass": true,
+          "decision": "unrelated",
+          "generated": false,
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "pass": true,
+          "decision": "related",
+          "generated": true,
+          "response_sha256": "35c8db319e5d799bfa4b3f6a28dfffb81bad87d2b7d4018b260d67eb1201f763",
+          "response_chars": 106
+        },
+        {
+          "pass": true,
+          "decision": "unrelated",
+          "generated": false,
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "pass": true,
+          "decision": "unrelated",
+          "generated": false,
+          "response_sha256": "a406e1061de7b7bbd57db5b19feb9c0b192ae77fb36ba7a97db673e2d3dbe91c",
+          "response_chars": 75
+        },
+        {
+          "passed": 8,
+          "total": 8
+        }
+      ]
+    },
+    {
+      "script": "live-chat-stream-check.js",
+      "passed": true,
+      "results": [
+        {
+          "test": "live_incremental_answer",
+          "first_text_ms": 1570,
+          "total_ms": 2126,
+          "deltas": 139,
+          "model_used": "openai/gpt-6-luna",
+          "actual_model": "openai/gpt-6-luna",
+          "provider": "Google",
+          "response_sha256": "0ed993897d561b8f068c4ea63df33c3f769c26042db144382d1b895fa400b11e",
+          "response_chars": 268
+        },
+        {
+          "test": "stream_requested_unrelated_json_refusal",
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

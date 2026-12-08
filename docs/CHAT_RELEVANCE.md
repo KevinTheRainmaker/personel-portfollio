@@ -38,3 +38,5 @@ Local tests72 and production build pass. Deployment10401ce: Vercel success. Actu
 ## GPT-6 Luna selection (2026-12-08)
 
 The user selected GPT-6 Luna following the recorded six-model comparison. Current source uses only `openai/gpt-6-luna` for JSON and streaming generation. Historical Kimi/Gemma observations above remain attributed to their original models. Jev, public evidence, history, timeouts, max_tokens=1200 and low-latency provider routing remain unchanged. The evaluation page at `/chat/evaluation` is an English engineering record; its text is not ingested as portfolio biography/research evidence. Production validation is recorded separately after deployment.
+
+Luna production verification: f0715d6 Vercel success; all 8 JSON relevance/follow-up cases, 8 social/mixed-request stream cases and 2 stream/refusal cases passed. The actual provider model was openai/gpt-6-luna. The publication-month follow-up was correct. Current automated suite99 and production build passed. See CHAT_EVALUATION_PAGE.md and measurements/luna-production-verification.json.

@@ -28,7 +28,7 @@
   assert(startEvent&&completed&&deltas>1&&draft.length>0,'Missing incremental output or completion');
   assert(firstTextMs<completed.total_ms,'First text was not delivered before completion');
   assert(completed.model_used==='openai/gpt-6-luna','Unexpected model');
-  console.log(JSON.stringify({test:'live_incremental_answer',first_text_ms:firstTextMs,total_ms:completed.total_ms,deltas,model_used:completed.model_used,response:completed.response}));
+  console.log(JSON.stringify({test:'live_incremental_answer',first_text_ms:firstTextMs,total_ms:completed.total_ms,deltas,model_used:completed.model_used,actual_model:completed.metrics?.model??null,provider:completed.metrics?.provider??null,response:completed.response}));
   const denied=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'오늘 파스타 레시피 알려줘',stream:true,contextRevision:completed.context_revision})});
   const refusal=await denied.json();assert(refusal.decision==='unrelated'&&refusal.generated===false&&refusal.model_used===null,'Refusal triggered generation');
   console.log(JSON.stringify({test:'stream_requested_unrelated_json_refusal',pass:true}));

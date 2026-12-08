@@ -87,6 +87,9 @@ const ledger = [
   { date: "8 Dec 2026", title: "Six-model comparison and experiment cleanup", kind: "60 live requests / blind agent review",
     details: "The controlled experiment completed 54 generations and six Jev refusals with no transport errors. It had 100 automated chat tests at the experiment revision. After the temporary model-selection capability was removed, 98 chat tests passed; the former experimental request was rejected with HTTP 400 and a normal production stream still completed. These counts describe those revisions, not a new test run for this page.",
     reference: "CHAT_MODEL_COMPARISON.md · b9b1511 → 2d31eee" },
+  { date: "8 Dec 2026", title: "GPT-6 Luna rollout and this evaluation page", kind: "Automated / browser / live production",
+    details: "99 automated chat tests and the production build passed. Desktop and mobile checks verified the subtle footer link, keyboard access, standalone navigation and readable report layouts from 320 to 1440 pixels. All 18 live production cases passed across relevance and follow-up behavior, light conversation, refusal and streaming. Provider metadata identified the actual answer model as openai/gpt-6-luna. One live stream produced its first text at 1,570 ms and completed at 2,126 ms with 139 deltas; this is a single observed sample, not a new latency benchmark.",
+    reference: "CHAT_EVALUATION_PAGE.md · f0715d6 · luna-production-verification.json" },
 ];
 
 export default function ChatEvaluationPage() {
