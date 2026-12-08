@@ -1,0 +1,120 @@
+{
+  "metrics_definition": "6 latency requests per model, successful generation costs only, Jev excluded",
+  "models": [
+    {
+      "model": "~moonshotai/kimi-pro-latest",
+      "latency_success": 6,
+      "latency_total": 6,
+      "first_text_median_ms": 6186.5,
+      "done_median_ms": 7432.5,
+      "first_text_range_ms": [
+        3342,
+        15163
+      ],
+      "mean_generation_cost_usd": 0.0075458999999999995,
+      "cost_samples": 6,
+      "providers": [
+        "Particle AI"
+      ],
+      "quality_transport_success": 4,
+      "followup_date_correct": true,
+      "unrelated_generated": false
+    },
+    {
+      "model": "minimax/minimax-m4",
+      "latency_success": 6,
+      "latency_total": 6,
+      "first_text_median_ms": 3482.0,
+      "done_median_ms": 3842.5,
+      "first_text_range_ms": [
+        2203,
+        4932
+      ],
+      "mean_generation_cost_usd": 0.0015886166666666665,
+      "cost_samples": 6,
+      "providers": [
+        "Minimax"
+      ],
+      "quality_transport_success": 4,
+      "followup_date_correct": true,
+      "unrelated_generated": false
+    },
+    {
+      "model": "anthropic/claude-haiku-5.5",
+      "latency_success": 6,
+      "latency_total": 6,
+      "first_text_median_ms": 957.0,
+      "done_median_ms": 1588.5,
+      "first_text_range_ms": [
+        892,
+        1023
+      ],
+      "mean_generation_cost_usd": 0.0009652666666666666,
+      "cost_samples": 6,
+      "providers": [
+        "Google"
+      ],
+      "quality_transport_success": 4,
+      "followup_date_correct": true,
+      "unrelated_generated": false
+    },
+    {
+      "model": "openai/gpt-6-luna",
+      "latency_success": 6,
+      "latency_total": 6,
+      "first_text_median_ms": 1008.5,
+      "done_median_ms": 1275.0,
+      "first_text_range_ms": [
+        726,
+        1636
+      ],
+      "mean_generation_cost_usd": 0.00021248000000000003,
+      "cost_samples": 6,
+      "providers": [
+        "Google"
+      ],
+      "quality_transport_success": 4,
+      "followup_date_correct": true,
+      "unrelated_generated": false
+    },
+    {
+      "model": "google/gemini-3.1-flash-lite",
+      "latency_success": 6,
+      "latency_total": 6,
+      "first_text_median_ms": 795.5,
+      "done_median_ms": 1025.5,
+      "first_text_range_ms": [
+        742,
+        1505
+      ],
+      "mean_generation_cost_usd": 0.0011145625,
+      "cost_samples": 6,
+      "providers": [
+        "Google AI Studio"
+      ],
+      "quality_transport_success": 4,
+      "followup_date_correct": true,
+      "unrelated_generated": false
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "latency_success": 6,
+      "latency_total": 6,
+      "first_text_median_ms": 788.0,
+      "done_median_ms": 1379.0,
+      "first_text_range_ms": [
+        556,
+        1780
+      ],
+      "mean_generation_cost_usd": 0.000498214,
+      "cost_samples": 6,
+      "providers": [
+        "Doubleword"
+      ],
+      "quality_transport_success": 4,
+      "followup_date_correct": true,
+      "unrelated_generated": false
+    }
+  ],
+  "all_generation_cost_usd": 0.104993202
+}

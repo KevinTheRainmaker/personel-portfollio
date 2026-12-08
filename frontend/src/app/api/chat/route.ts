@@ -1,4 +1,3 @@
-import { selectExperimentModel } from "@/lib/chat-model-experiment";
 import { NextRequest, NextResponse } from "next/server";
 import { Langfuse } from "langfuse";
 import { createChatStream } from "@/lib/chat-stream";
@@ -61,7 +60,7 @@ function routingSessionId(value: unknown): string | undefined {
   return `portfolio-v1-${portfolioContextRevision.slice(0, 12)}-${value.toLowerCase()}`;
 }
 
-async function callOpenRouter(messages: { role: string; content: string }[], sessionId?: string, model = CHAT_MODEL): Promise<string> {
+async function callOpenRouter(messages: { role: string; content: string }[], sessionId?: string): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("chat_unavailable");
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -73,7 +72,7 @@ async function callOpenRouter(messages: { role: string; content: string }[], ses
       "HTTP-Referer": "https://portfolio.kangbeen.my",
       "X-Title": "Kangbeen Ko Portfolio",
     },
-    body: JSON.stringify({ model, messages, max_tokens: 1200, provider: { sort: "latency" }, ...(sessionId ? { session_id: sessionId } : {}) }),
+    body: JSON.stringify({ model: CHAT_MODEL, messages, max_tokens: 1200, provider: { sort: "latency" }, ...(sessionId ? { session_id: sessionId } : {}) }),
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw upstreamFailure(res.status, data);
@@ -95,11 +94,9 @@ export async function POST(req: NextRequest) {
   if (typeof message !== "string" || !message.trim() || message.length > MAX_MESSAGE_CHARS) {
     return NextResponse.json({ error: "message must contain 1–4000 characters" }, { status: 400 });
   }
-  let chatModel = CHAT_MODEL;
-  if (body.benchmarkModel !== undefined || req.headers?.get("x-chat-benchmark-token")) {
-    const selected = selectExperimentModel(body.benchmarkModel, req.headers?.get("x-chat-benchmark-token"));
-    if (!selected) return NextResponse.json({ error: "Experiment unavailable" }, { status: 403 });
-    chatModel = selected;
+  // Retired experiment inputs must never select or trigger a model.
+  if (Object.prototype.hasOwnProperty.call(body, "benchmarkModel")) {
+    return NextResponse.json({ error: "Experiment unavailable" }, { status: 400 });
   }
   const sessionId = routingSessionId(body.sessionId);
   const history = boundChatHistory(selectCurrentHistory(suppliedHistory, contextRevision, portfolioContextRevision));
@@ -123,15 +120,15 @@ export async function POST(req: NextRequest) {
   let langfuse: Langfuse | null = null;
   try { langfuse = getLangfuse(); } catch { /* optional telemetry */ }
   const trace = observe(() => langfuse?.trace({ name: "portfolio-chat", input: { message, historyLength: history.length }, metadata: { relevance: decision } }));
-  const generation = observe(() => trace?.generation({ name: "openrouter-completion", input: messages, model: chatModel }));
+  const generation = observe(() => trace?.generation({ name: "openrouter-completion", input: messages, model: CHAT_MODEL }));
   if (body.stream === true) {
     return createChatStream(messages, {
-      apiKey: process.env.OPENROUTER_API_KEY ?? "", model: chatModel,
+      apiKey: process.env.OPENROUTER_API_KEY ?? "", model: CHAT_MODEL,
       contextRevision: portfolioContextRevision, signal: req.signal, sessionId,
       validateLinks: validateResponseLinks,
       onComplete: async (response, metrics) => {
         observe(() => generation?.end({ output: response, metadata: { cache: metrics } }));
-        observe(() => trace?.update({ output: { response, modelUsed: chatModel } }));
+        observe(() => trace?.update({ output: { response, modelUsed: CHAT_MODEL } }));
         await flushTelemetry(langfuse);
       },
       onError: async () => {
@@ -141,10 +138,10 @@ export async function POST(req: NextRequest) {
     });
   }
   try {
-    const response = validateResponseLinks(await callOpenRouter(messages, sessionId, chatModel));
+    const response = validateResponseLinks(await callOpenRouter(messages, sessionId));
     observe(() => generation?.end({ output: response }));
-    observe(() => trace?.update({ output: { response, modelUsed: chatModel } }));
-    return NextResponse.json({ response, decision, generated: true, model_used: chatModel, context_revision: portfolioContextRevision });
+    observe(() => trace?.update({ output: { response, modelUsed: CHAT_MODEL } }));
+    return NextResponse.json({ response, decision, generated: true, model_used: CHAT_MODEL, context_revision: portfolioContextRevision });
   } catch (error) {
     const errorCode = error instanceof ChatServiceError ? error.code : "chat_unavailable";
     observe(() => generation?.end({ output: null, level: "ERROR", statusMessage: errorCode }));
