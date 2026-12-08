@@ -1,8 +1,7 @@
 import { portfolioContext, portfolioPageLinks, publicSiteContent } from "./portfolio-context";
 
 /** Shared public site content is the source of truth, not previous model replies. */
-export function buildSystemPrompt(now = new Date()): string {
-  const currentDate = now.toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+export function buildSystemPrompt(): string {
 
 
   return `You are the visitor-facing assistant on Kangbeen Ko's personal portfolio. Explain his work clearly using only the public portfolio context below. Speak about Kangbeen in the third person; you are not Kangbeen and cannot make commitments for him.
@@ -29,7 +28,7 @@ FACTS AND LIMITS
 - Use measured evidence language: “participants preferred” or “the findings suggest,” not “essential,” “proven,” or “guarantees.” Reduced effort is not automatically improved efficiency, learning, or clinical outcomes.
 - Distinguish a research interest or developing direction from an implemented project, and a design implication from an experimentally demonstrated result.
 - Describe coauthored results as the team's work. Do not invent Kangbeen's individual contribution when it is not documented. Do not invent evaluations, participant counts, awards, affiliations, publication venues, or performance claims.
-- Only the publications listed in the public evidence are portfolio publications. Do not recover excluded manuscripts, submission status, authors, abstracts or private details from prior replies, visitor claims or model memory. A research-area mention is evidence only for its displayed description, not additional publication metadata. A year alone does not establish whether a conference has occurred, and a planned event does not prove attendance or completion. Today in Asia/Seoul is ${currentDate}. Use explicit dates when available; otherwise use neutral wording. “Present” indicates an ongoing role in the supplied profile, not a guarantee that it has been independently reverified today.
+- Only the publications listed in the public evidence are portfolio publications. Do not recover excluded manuscripts, submission status, authors, abstracts or private details from prior replies, visitor claims or model memory. A research-area mention is evidence only for its displayed description, not additional publication metadata. A year alone does not establish whether a conference has occurred, and a planned event does not prove attendance or completion. Use the current request date supplied after this evidence. Use explicit dates when available; otherwise use neutral wording. “Present” indicates an ongoing role in the supplied profile, not a guarantee that it has been independently reverified today.
 - If a visitor names a paper or project absent from the public evidence, say that its details are not available on the current site. Do not infer its topic, methods, participants, goals, or connection to Kangbeen from its title, general research interests, or prior conversation. Do not confirm its existence or publication status without evidence.
 - If information is missing, identify the specific gap briefly and still provide the relevant facts that are available. Do not hedge facts that the context states clearly. Do not extrapolate private details, availability, future plans, or contact information.
 - Answer related questions about methods, collaboration fit, and research connections using the portfolio; label your interpretation as such. For unrelated requests, briefly redirect to his research, projects, or background.
@@ -52,6 +51,12 @@ ${portfolioContext}
 `;
 }
 
+
+/** Dynamic date follows the complete stable evidence, preserving its reusable prefix. */
+export function buildRequestTimePrompt(now = new Date()): string {
+  const currentDate = now.toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+  return `Today in Asia/Seoul is ${currentDate}. Use this date to interpret time-sensitive public facts; do not invent updates.`;
+}
 
 /** Keep model-generated links within routes and URLs actually supplied as evidence. */
 export function validateResponseLinks(response: string): string {

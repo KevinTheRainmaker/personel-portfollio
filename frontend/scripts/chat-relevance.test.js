@@ -88,7 +88,7 @@ function harness(options = {}) {
   const route=loadTs('src/app/api/chat/route.ts',{
     'next/server':{NextResponse:{json:(body,config)=>({body,status:config?.status??200})}},
     langfuse:{Langfuse:MockLangfuse},
-    '@/lib/chat-prompt':{buildSystemPrompt:()=>evidence,validateResponseLinks:value=>value},
+    '@/lib/chat-prompt':{buildSystemPrompt:()=>evidence,buildRequestTimePrompt:()=> 'CURRENT_REQUEST_DATE',validateResponseLinks:value=>value},
     '@/lib/portfolio-context':context,
     '@/lib/chat-history':historyModule,
     '@/lib/chat-relevance':relevance,
@@ -212,6 +212,7 @@ test('related requests call JEV once before only the selected Kimi model', async
   assert.deepEqual(h.calls.map(call=>call.url),[JEV_URL,GENERATION_URL]);
   assert.equal(h.calls[1].payload.model,GENERATION_MODEL);
   assert.equal(h.calls[1].payload.messages[0].content,evidence);
+  assert.equal(h.calls[1].payload.messages[1].content,'CURRENT_REQUEST_DATE');
 });
 
 test('contextual follow-ups receive matching sanitized history in both the decision and answer requests', async()=>{
@@ -225,7 +226,7 @@ test('contextual follow-ups receive matching sanitized history in both the decis
     assert.deepEqual(plain(h.calls[0].payload.state.conversation),expected);
     assert.equal(h.calls[0].payload.state.current_message,'그 연구의 방법은?');
     assert.equal(h.calls[0].payload.state.public_portfolio,evidence);
-    assert.deepEqual(plain(h.calls[1].payload.messages.slice(1,-1)),expected);
+    assert.deepEqual(plain(h.calls[1].payload.messages.slice(2,-1)),expected);
     assert.doesNotMatch(JSON.stringify(h.calls),/HIDDEN_/);
     assert.equal(h.calls[1].payload.messages.at(-1).content,'그 연구의 방법은?');
   }
@@ -238,7 +239,7 @@ test('route applies history limits identically before judging and generating', a
   const judged=h.calls[0].payload.state.conversation;
   assert.ok(judged.length<=12);
   assert.ok(judged.reduce((sum,m)=>sum+m.content.length,0)<=16000);
-  assert.deepEqual(plain(h.calls[1].payload.messages.slice(1,-1)),plain(judged));
+  assert.deepEqual(plain(h.calls[1].payload.messages.slice(2,-1)),plain(judged));
 });
 
 test('a denied topic change is not sent to generation merely because previous conversation was related', async()=>{
@@ -435,7 +436,7 @@ test('streaming starts only after JEV approval and uses the same sanitized publi
   assert.equal(h.streamCalls.length,1);
   const call=h.streamCalls[0];
   assert.deepEqual(call.priorCalls,[JEV_URL]);
-  assert.deepEqual(plain(call.messages),[{role:'system',content:evidence},...history,{role:'user',content:'How does it work?'}]);
+  assert.deepEqual(plain(call.messages),[{role:'system',content:evidence},{role:'system',content:'CURRENT_REQUEST_DATE'},...history,{role:'user',content:'How does it work?'}]);
   assert.equal(call.config.apiKey,'synthetic-test-key');
   assert.equal(call.config.model,GENERATION_MODEL);
   assert.equal(call.config.contextRevision,revision);
@@ -490,4 +491,30 @@ test('social exchanges still use Jev and mixed unrelated work cannot bypass it b
     assert.equal(result.body.generated,false);
     assert.deepEqual(h.calls.map(c=>c.url),[JEV_URL]);
   }
+});
+
+
+test('validated anonymous routing affinity is revision scoped for both generation transports',async()=>{
+  const uuid='1f7be938-041e-45bf-baae-ea8cd05c9062';
+  const expected='portfolio-v1-'+revision.slice(0,12)+'-'+uuid;
+  const h=harness();
+  await h.post({message:'Hello',sessionId:uuid.toUpperCase()});
+  assert.equal(h.calls[1].payload.session_id,expected);
+  assert.equal(h.calls[0].payload.session_id,undefined,'Jev contract unchanged');
+  const stream=harness();
+  await stream.post({message:'Hello',sessionId:uuid,stream:true});
+  assert.equal(stream.streamCalls[0].config.sessionId,expected);
+});
+
+test('absent or arbitrary routing IDs are ignored without breaking old clients or bypassing gate',async()=>{
+  for(const sessionId of [undefined,null,1,{},'person@example.com','x'.repeat(300),'00000000-0000-0000-0000-000000000000']){
+    const h=harness();
+    const res=await h.post({message:'Hello',sessionId});
+    assert.equal(res.status,200);
+    assert.equal(Object.hasOwn(h.calls[1].payload,'session_id'),false);
+  }
+  const denied=harness({judgeBody:answer(0)});
+  const res=await denied.post({message:'Unrelated',sessionId:'1f7be938-041e-45bf-baae-ea8cd05c9062'});
+  assert.equal(res.body.generated,false);
+  assert.equal(denied.calls.length,1);
 });

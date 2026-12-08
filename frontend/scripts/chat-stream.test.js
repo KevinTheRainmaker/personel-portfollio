@@ -40,7 +40,7 @@ function harness(options={}) {
     setTimeout:options.fakeTimers?(callback,ms)=>{const id=timers.length+1;timers.push({id,callback,ms});return id;}:setTimeout,
     clearTimeout:options.fakeTimers?id=>cleared.push(id):clearTimeout,
   });
-  const config={apiKey:'synthetic-key',model,contextRevision:revision,signal:options.signal,
+  const config={apiKey:'synthetic-key',model,contextRevision:revision,signal:options.signal,sessionId:options.sessionId,
     validateLinks:options.validateLinks||((text)=>text),onComplete:(value,metrics)=>completions.push({value,metrics})};
   return {calls,timers,cleared,completions,body,
     open:()=>exports.createChatStream(messages,config),
@@ -254,4 +254,14 @@ test('unsafe identity and unused raw fields never enter stream metrics',async()=
   assert.equal(metrics.provider,null);assert.equal(metrics.model,null);
   assert.equal(metrics.prompt_tokens,null);assert.equal(metrics.completion_tokens,null);
   assert.doesNotMatch(JSON.stringify(items),/SENSITIVE_|Authorization|Bearer/);
+});
+
+
+test('stream forwards optional conversation routing affinity without changing model or token settings',async()=>{
+  const {h}=await run(success('Hello'),{sessionId:'portfolio-test-random-session'});
+  assert.equal(h.calls[0].payload.session_id,'portfolio-test-random-session');
+  assert.equal(h.calls[0].payload.max_tokens,1200);
+  assert.equal(h.calls[0].payload.model,model);
+  const fallback=await run(success('Hello'));
+  assert.equal(Object.hasOwn(fallback.h.calls[0].payload,'session_id'),false);
 });

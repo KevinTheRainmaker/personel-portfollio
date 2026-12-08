@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Langfuse } from "langfuse";
 import { createChatStream } from "@/lib/chat-stream";
-import { buildSystemPrompt, validateResponseLinks } from "@/lib/chat-prompt";
+import { buildSystemPrompt, buildRequestTimePrompt, validateResponseLinks } from "@/lib/chat-prompt";
 import { portfolioContextRevision } from "@/lib/portfolio-context";
 import { selectCurrentHistory } from "@/lib/chat-history";
 import { boundChatHistory, decidePortfolioRelevance, fixedChatReply, MAX_MESSAGE_CHARS } from "@/lib/chat-relevance";
@@ -54,7 +54,13 @@ function upstreamFailure(status: number, data: unknown): ChatServiceError {
   return new ChatServiceError("model_provider_error");
 }
 
-async function callOpenRouter(messages: { role: string; content: string }[]): Promise<string> {
+// Anonymous routing affinity only; never an identity, authorization or server-side history key.
+function routingSessionId(value: unknown): string | undefined {
+  if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) return undefined;
+  return `portfolio-v1-${portfolioContextRevision.slice(0, 12)}-${value.toLowerCase()}`;
+}
+
+async function callOpenRouter(messages: { role: string; content: string }[], sessionId?: string): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("chat_unavailable");
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -66,7 +72,7 @@ async function callOpenRouter(messages: { role: string; content: string }[]): Pr
       "HTTP-Referer": "https://portfolio.kangbeen.my",
       "X-Title": "Kangbeen Ko Portfolio",
     },
-    body: JSON.stringify({ model: CHAT_MODEL, messages, max_tokens: 1200 }),
+    body: JSON.stringify({ model: CHAT_MODEL, messages, max_tokens: 1200, ...(sessionId ? { session_id: sessionId } : {}) }),
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw upstreamFailure(res.status, data);
@@ -88,6 +94,7 @@ export async function POST(req: NextRequest) {
   if (typeof message !== "string" || !message.trim() || message.length > MAX_MESSAGE_CHARS) {
     return NextResponse.json({ error: "message must contain 1–4000 characters" }, { status: 400 });
   }
+  const sessionId = routingSessionId(body.sessionId);
   const history = boundChatHistory(selectCurrentHistory(suppliedHistory, contextRevision, portfolioContextRevision));
   let decision: "related" | "unrelated" | "unavailable";
   try { decision = await decidePortfolioRelevance(message, history); }
@@ -99,7 +106,12 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const messages = [{ role: "system", content: buildSystemPrompt() }, ...history, { role: "user", content: message }];
+  const messages = [
+    { role: "system", content: buildSystemPrompt() },
+    { role: "system", content: buildRequestTimePrompt() },
+    ...history,
+    { role: "user", content: message },
+  ];
   // Observability is optional and must never break the chat or bypass the gate.
   let langfuse: Langfuse | null = null;
   try { langfuse = getLangfuse(); } catch { /* optional telemetry */ }
@@ -108,7 +120,7 @@ export async function POST(req: NextRequest) {
   if (body.stream === true) {
     return createChatStream(messages, {
       apiKey: process.env.OPENROUTER_API_KEY ?? "", model: CHAT_MODEL,
-      contextRevision: portfolioContextRevision, signal: req.signal,
+      contextRevision: portfolioContextRevision, signal: req.signal, sessionId,
       validateLinks: validateResponseLinks,
       onComplete: async (response, metrics) => {
         observe(() => generation?.end({ output: response, metadata: { cache: metrics } }));
@@ -122,7 +134,7 @@ export async function POST(req: NextRequest) {
     });
   }
   try {
-    const response = validateResponseLinks(await callOpenRouter(messages));
+    const response = validateResponseLinks(await callOpenRouter(messages, sessionId));
     observe(() => generation?.end({ output: response }));
     observe(() => trace?.update({ output: { response, modelUsed: CHAT_MODEL } }));
     return NextResponse.json({ response, decision, generated: true, model_used: CHAT_MODEL, context_revision: portfolioContextRevision });

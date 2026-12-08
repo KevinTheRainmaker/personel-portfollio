@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import type { ChatMessage } from "@/lib/types";
 import { applyChatResponse, persistCurrentMessages, restoreCurrentMessages } from "@/lib/chat-history";
 import { readChatResponse } from "@/lib/chat-response-stream";
+import { resolveChatSession } from "@/lib/chat-session";
 
 const INITIAL_MESSAGE: ChatMessage = {
   role: "assistant",
@@ -37,6 +38,13 @@ export function ChatProvider({ children, contextRevision }: { children: React.Re
   const [chatOpen, setChatOpen] = useState(true);
   // This ref is also a synchronous lock shared by both desktop and mobile.
   const activeRequest = useRef<AbortController | null>(null);
+  const routingSession = useRef<{ revision: string; id?: string }>({ revision: contextRevision });
+
+  function updateRoutingSession(revision: string, reset = false) {
+    let storage: Storage | undefined;
+    try { storage = sessionStorage; } catch {}
+    routingSession.current = { revision, id: resolveChatSession(storage, revision, { reset }) };
+  }
 
   useEffect(() => {
     activeRequest.current?.abort();
@@ -44,6 +52,7 @@ export function ChatProvider({ children, contextRevision }: { children: React.Re
     setLoading(false);
     setDraft("");
     setEffectiveRevision(contextRevision);
+    updateRoutingSession(contextRevision, routingSession.current.revision !== contextRevision);
     try {
       const saved = restoreCurrentMessages(sessionStorage, contextRevision);
       setMessages(saved.length ? saved : [INITIAL_MESSAGE]);
@@ -66,6 +75,7 @@ export function ChatProvider({ children, contextRevision }: { children: React.Re
 
   function acceptResponse(question: string, response: unknown, responseRevision: unknown, pendingMessages: ChatMessage[]) {
     const next = applyChatResponse(effectiveRevision, pendingMessages, question, response, responseRevision, INITIAL_MESSAGE);
+    if (next.revision !== routingSession.current.revision) updateRoutingSession(next.revision, true);
     setEffectiveRevision(next.revision);
     setMessages(next.messages);
   }
@@ -89,7 +99,8 @@ export function ChatProvider({ children, contextRevision }: { children: React.Re
         signal: controller.signal,
         body: JSON.stringify({
           message: question,
-          contextRevision: effectiveRevision,
+          contextRevision: routingSession.current.revision,
+          sessionId: routingSession.current.id,
           stream: true,
           history: messages.slice(1).map(({ role, content }) => ({ role, content })),
         }),
@@ -116,6 +127,7 @@ export function ChatProvider({ children, contextRevision }: { children: React.Re
   }
 
   function resetChat() {
+    updateRoutingSession(routingSession.current.revision, true);
     activeRequest.current?.abort();
     activeRequest.current = null;
     setMessages([INITIAL_MESSAGE]);

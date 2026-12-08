@@ -4,14 +4,15 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const label=process.argv[2];
 if(!['baseline','optimized'].includes(label))throw new Error('Usage: node scripts/benchmark-chat-cache.js baseline|optimized');
+const sessionId=label==='optimized'?crypto.randomUUID():undefined;
 const base=process.env.CHAT_TEST_URL||'https://portfolio.kangbeen.my';
 const scenarios=[{id:'greeting',message:'안녕!'},{id:'research',message:'고강빈의 MagToTheFuture 연구를 한 문장으로 설명해줘.'}];
 const output=path.join(__dirname,'../../docs/measurements/chat-cache-'+label+'.json');
-const result={label,base,measured_at:new Date().toISOString(),rounds:3,method:'Sequential alternating fixed public questions; no forced cache purge; same model and generation settings.',samples:[]};
+const result={label,base,measured_at:new Date().toISOString(),rounds:3,session_affinity:!!sessionId,method:'Sequential alternating fixed public questions; no forced cache purge; same model and generation settings. Optimized combines stable prefix order and anonymous conversation routing affinity; baseline had neither.',samples:[]};
 fs.mkdirSync(path.dirname(output),{recursive:true});
 async function measure(scenario,round){
  const t=performance.now();
- const response=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:scenario.message,stream:true}),signal:AbortSignal.timeout(65000)});
+ const response=await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:scenario.message,stream:true,...(sessionId?{sessionId}:{})}),signal:AbortSignal.timeout(65000)});
  const sample={scenario:scenario.id,round,http_status:response.status,headers_ms:Math.round(performance.now()-t),start_ms:null,first_text_ms:null,done_ms:null,deltas:0,error:null};
  if(!response.headers.get('content-type')?.includes('application/x-ndjson')){const data=await response.json().catch(()=>({}));sample.error=data.error_code||data.decision||'unexpected_response';return sample;}
  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',completion=null;

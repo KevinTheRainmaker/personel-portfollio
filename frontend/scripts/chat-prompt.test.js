@@ -18,11 +18,11 @@ function loadTs(file, imports) {
 const profileData = JSON.parse(fs.readFileSync(path.join(root, '..', 'data/profile-data.json'), 'utf8'));
 const profileModule = loadTs('src/lib/profile.ts', { '../data/profile-data.json': profileData });
 const contextModule = loadTs('src/lib/portfolio-context.ts', { './profile': profileModule, 'node:crypto': require('node:crypto') });
-const { buildSystemPrompt, validateResponseLinks } = loadTs('src/lib/chat-prompt.ts', { './profile': profileModule, './portfolio-context': contextModule });
-const prompt = buildSystemPrompt(new Date('2026-11-16T16:00:00Z'));
+const { buildSystemPrompt, buildRequestTimePrompt, validateResponseLinks } = loadTs('src/lib/chat-prompt.ts', { './profile': profileModule, './portfolio-context': contextModule });
+const prompt = buildSystemPrompt();
 test('chat receives the same current research narrative and position as the site', () => {
   for (const text of [profileModule.siteConfig.bio2, profileModule.siteConfig.title, ...profileModule.siteConfig.researchAreas.map(a => a.title)]) assert.ok(prompt.includes(text));
-  assert.ok(prompt.includes('2026-11-17'));
+  assert.ok(buildRequestTimePrompt(new Date('2026-11-16T16:00:00Z')).includes('2026-11-17'));
 });
 test('chat includes only the publications displayed by Papers and CV', () => {
   const visible = profileModule.publishedPublications;
@@ -158,4 +158,19 @@ test('standalone RCC documents stay outside portfolio chat evidence and allowed 
 
 test('light conversation uses short natural replies without unrelated task expansion or impersonation',()=>{
   for(const rule of ['LIGHT CONVERSATION','at most two','without pretending to have a human life','Do not fulfill unrelated substantive requests','Do not turn a simple thanks into a biography']) assert.ok(prompt.includes(rule));
+});
+
+
+test('complete evidence and policies remain in a date-independent prefix',()=>{
+  const before=buildSystemPrompt();
+  const day1=buildRequestTimePrompt(new Date('2026-12-08T14:59:59Z'));
+  const day2=buildRequestTimePrompt(new Date('2026-12-08T15:00:00Z'));
+  assert.ok(day1.includes('2026-12-08'));
+  assert.ok(day2.includes('2026-12-09'));
+  assert.notEqual(day1,day2);
+  assert.equal(buildSystemPrompt(),before);
+  assert.ok(before.includes(contextModule.portfolioContext));
+  assert.ok(!before.includes('Today in Asia/Seoul is'));
+  assert.ok(!day1.includes(contextModule.portfolioContext));
+  assert.ok(before.includes('LIGHT CONVERSATION'));
 });
