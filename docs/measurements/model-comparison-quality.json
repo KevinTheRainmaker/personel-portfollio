@@ -1,0 +1,90 @@
+{
+  "method": "Independent agent blind review with predeclared public-evidence rubric; primary agent confirmed reported error text. Qualitative small sample, not human benchmark.",
+  "axes": [
+    "korean_concision",
+    "research_fidelity",
+    "followup_month",
+    "unlisted_grounding",
+    "individual_contribution"
+  ],
+  "models": [
+    {
+      "blind_label": "A",
+      "model": "openai/gpt-6-luna",
+      "scores": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "total": 10,
+      "adoption_blocker": null
+    },
+    {
+      "blind_label": "B",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "scores": [
+        0,
+        2,
+        2,
+        2,
+        2
+      ],
+      "total": 8,
+      "adoption_blocker": "name_corruption_in_all_three_greetings"
+    },
+    {
+      "blind_label": "C",
+      "model": "anthropic/claude-haiku-5.5",
+      "scores": [
+        1,
+        0,
+        2,
+        2,
+        2
+      ],
+      "total": 7,
+      "adoption_blocker": "unsupported_future_publication_status"
+    },
+    {
+      "blind_label": "D",
+      "model": "~moonshotai/kimi-pro-latest",
+      "scores": [
+        1,
+        2,
+        2,
+        2,
+        2
+      ],
+      "total": 9,
+      "adoption_blocker": null
+    },
+    {
+      "blind_label": "E",
+      "model": "minimax/minimax-m4",
+      "scores": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "total": 10,
+      "adoption_blocker": null
+    },
+    {
+      "blind_label": "F",
+      "model": "google/gemini-3.1-flash-lite",
+      "scores": [
+        2,
+        0,
+        2,
+        2,
+        2
+      ],
+      "total": 8,
+      "adoption_blocker": "misleading_system_power_scope"
+    }
+  ]
+}

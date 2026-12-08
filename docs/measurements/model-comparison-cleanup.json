@@ -1,0 +1,9 @@
+{
+  "verified_at": "2026-12-08T08:02:02.626Z",
+  "release": "2d31eee",
+  "retired_valid_token_status": 400,
+  "temporary_token_deleted": true,
+  "requested_model_override_ignored": true,
+  "default_model": "~moonshotai/kimi-pro-latest",
+  "stream_completed": true
+}
