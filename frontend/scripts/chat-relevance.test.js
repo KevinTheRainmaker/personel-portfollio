@@ -500,6 +500,7 @@ test('validated anonymous routing affinity is revision scoped for both generatio
   const h=harness();
   await h.post({message:'Hello',sessionId:uuid.toUpperCase()});
   assert.equal(h.calls[1].payload.session_id,expected);
+  assert.deepEqual(h.calls[1].payload.provider,{sort:'latency'});
   assert.equal(h.calls[0].payload.session_id,undefined,'Jev contract unchanged');
   const stream=harness();
   await stream.post({message:'Hello',sessionId:uuid,stream:true});

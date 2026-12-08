@@ -224,7 +224,7 @@ test('final usage-only snapshot after stop is measured once and delivered to cal
   assert.deepEqual(done.metrics,expected);
   assert.equal(h.completions.length,1);
   assert.deepEqual(JSON.parse(JSON.stringify(h.completions[0])),{value:'Public answer',metrics:expected});
-  assert.deepEqual(h.calls[0].payload,{model,messages,max_tokens:1200,stream:true});
+  assert.deepEqual(h.calls[0].payload,{model,messages,max_tokens:1200,provider:{sort:'latency'},stream:true});
 });
 
 test('first content timing excludes reasoning and remains fixed across later deltas',async()=>{
@@ -260,6 +260,7 @@ test('unsafe identity and unused raw fields never enter stream metrics',async()=
 test('stream forwards optional conversation routing affinity without changing model or token settings',async()=>{
   const {h}=await run(success('Hello'),{sessionId:'portfolio-test-random-session'});
   assert.equal(h.calls[0].payload.session_id,'portfolio-test-random-session');
+  assert.deepEqual(h.calls[0].payload.provider,{sort:'latency'});
   assert.equal(h.calls[0].payload.max_tokens,1200);
   assert.equal(h.calls[0].payload.model,model);
   const fallback=await run(success('Hello'));

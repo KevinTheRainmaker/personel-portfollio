@@ -42,7 +42,7 @@ export function createChatStream(messages: Message[], options: Options): Respons
               Authorization: `Bearer ${options.apiKey}`, "Content-Type": "application/json",
               "HTTP-Referer": "https://portfolio.kangbeen.my", "X-Title": "Kangbeen Ko Portfolio",
             },
-            body: JSON.stringify({ model: options.model, messages, max_tokens: 1200, stream: true, ...(options.sessionId ? { session_id: options.sessionId } : {}) }),
+            body: JSON.stringify({ model: options.model, messages, max_tokens: 1200, provider: { sort: "latency" }, stream: true, ...(options.sessionId ? { session_id: options.sessionId } : {}) }),
           });
           if (!upstream.ok || !upstream.body) throw new Error("upstream_failed");
           reader = upstream.body.getReader();

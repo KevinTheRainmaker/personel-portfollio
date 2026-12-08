@@ -72,7 +72,7 @@ async function callOpenRouter(messages: { role: string; content: string }[], ses
       "HTTP-Referer": "https://portfolio.kangbeen.my",
       "X-Title": "Kangbeen Ko Portfolio",
     },
-    body: JSON.stringify({ model: CHAT_MODEL, messages, max_tokens: 1200, ...(sessionId ? { session_id: sessionId } : {}) }),
+    body: JSON.stringify({ model: CHAT_MODEL, messages, max_tokens: 1200, provider: { sort: "latency" }, ...(sessionId ? { session_id: sessionId } : {}) }),
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw upstreamFailure(res.status, data);

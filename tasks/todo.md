@@ -161,3 +161,5 @@ Kimi 검토: c584f84 Vercel success. Chat45 PASS, production build/typecheck PAS
 계획 보완: baseline 6회에서 공급자 4곳 변경, 약5500입력토큰 중 cache 0~64개 확인. 순서 변경과 공식 session_id 기반 익명 대화별 공급자 선호를 함께 적용한다. 두 변경의 묶음 비교이며 순서만의 인과효과라고 주장하지 않는다. 날짜·대화는 고정 공개근거 뒤에 두고 session ID는 새 대화/컨텍스트 변경 시 회전한다. 모델·추론 설정은 유지한다.
 
 최적화 로컬 검토: Chat94 PASS, production build/typecheck PASS. 1440/390px 스트리밍·취소·이력·세션reload재사용/reset회전/revision회전 PASS. 독립보안검토 신규중대문제없음. 기준선 06f3bad 실제6/6 성공. 최적화 운영 비교 대기.
+
+재계획: 6717655 캐시 최적화 실측6/6성공이나 첫텍스트중앙값5617.5→10137.5ms로악화. 캐시가늘어도Relace공급자6/6유지·추론대기존재. 모델·추론설정을유지하고 공식provider.sort=latency를 JSON/stream모두적용해동일6질문추가측정. 이전불리한결과도보존하며 개선으로포장하지않는다.
