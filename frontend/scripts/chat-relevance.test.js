@@ -86,6 +86,7 @@ function harness(options = {}) {
     './portfolio-context':context,'@/lib/portfolio-context':context,
   },globals);
   const route=loadTs('src/app/api/chat/route.ts',{
+    '@/lib/chat-model-experiment':{selectExperimentModel:(model,token)=>token==='authorized-fixture'&&model==='test/allowed'?model:null},
     'next/server':{NextResponse:{json:(body,config)=>({body,status:config?.status??200})}},
     langfuse:{Langfuse:MockLangfuse},
     '@/lib/chat-prompt':{buildSystemPrompt:()=>evidence,buildRequestTimePrompt:()=> 'CURRENT_REQUEST_DATE',validateResponseLinks:value=>value},
@@ -97,7 +98,7 @@ function harness(options = {}) {
       return {status:200,streamMarker:true};
     }},
   },globals);
-  return {calls,timeouts,telemetryCalls,timers,clearedTimers,streamCalls,relevance,route,post:body=>route.POST({json:async()=>body,signal:options.requestSignal})};
+  return {calls,timeouts,telemetryCalls,timers,clearedTimers,streamCalls,relevance,route,post:body=>route.POST({json:async()=>body,signal:options.requestSignal,headers:{get:()=>options.benchmarkToken}})};
 }
 
 test('JEV adapter sends public evidence, current message and conversation using documented decision contract', async()=>{
@@ -517,5 +518,26 @@ test('absent or arbitrary routing IDs are ignored without breaking old clients o
   const denied=harness({judgeBody:answer(0)});
   const res=await denied.post({message:'Unrelated',sessionId:'1f7be938-041e-45bf-baae-ea8cd05c9062'});
   assert.equal(res.body.generated,false);
+  assert.equal(denied.calls.length,1);
+});
+
+
+test('temporary experiment access rejects before any paid call, without exposing diagnostics',async()=>{
+  const denied=harness();const result=await denied.post({message:'Hello',benchmarkModel:'test/allowed'});
+  assert.equal(result.status,403);assert.equal(denied.calls.length,0);
+  const bad=harness({benchmarkToken:'authorized-fixture'});
+  assert.equal((await bad.post({message:'Hello',benchmarkModel:'arbitrary/expensive'})).status,403);
+  assert.equal(bad.calls.length,0);
+});
+test('authorized model experiment preserves Jev gate and model-only override for both transports',async()=>{
+  const h=harness({benchmarkToken:'authorized-fixture'});
+  await h.post({message:'Hello',benchmarkModel:'test/allowed',max_tokens:999999,provider:{sort:'price'}});
+  assert.equal(h.calls[1].payload.model,'test/allowed');assert.equal(h.calls[1].payload.max_tokens,1200);
+  assert.deepEqual(h.calls[1].payload.provider,{sort:'latency'});
+  const stream=harness({benchmarkToken:'authorized-fixture'});
+  await stream.post({message:'Hello',benchmarkModel:'test/allowed',stream:true});
+  assert.equal(stream.streamCalls[0].config.model,'test/allowed');
+  const denied=harness({benchmarkToken:'authorized-fixture',judgeBody:answer(0)});
+  assert.equal((await denied.post({message:'Unrelated',benchmarkModel:'test/allowed'})).body.generated,false);
   assert.equal(denied.calls.length,1);
 });

@@ -220,7 +220,7 @@ test('final usage-only snapshot after stop is measured once and delivered to cal
   const {h,items}=await run(wire,{now:()=>1000});
   const done=items.at(-1);
   const expected={prompt_tokens:250,completion_tokens:25,cached_tokens:200,cache_write_tokens:0,
-    reasoning_tokens:4,provider:'Google Vertex',model:'vendor/model-v1',first_content_ms:0,total_ms:0};
+    reasoning_tokens:4,cost_usd:null,provider:'Google Vertex',model:'vendor/model-v1',first_content_ms:0,total_ms:0};
   assert.deepEqual(done.metrics,expected);
   assert.equal(h.completions.length,1);
   assert.deepEqual(JSON.parse(JSON.stringify(h.completions[0])),{value:'Public answer',metrics:expected});

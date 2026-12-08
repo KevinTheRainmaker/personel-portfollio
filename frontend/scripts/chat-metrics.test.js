@@ -16,7 +16,7 @@ function usage(value){return {prompt_tokens:value,completion_tokens:value,prompt
 test('absent usage is unknown, not zero, and no provider is inferred from requested model',()=>{
   const collector=createChatMetrics(1000);
   assert.deepEqual(plain(collector.snapshot(1100)),{
-    prompt_tokens:null,completion_tokens:null,cached_tokens:null,cache_write_tokens:null,reasoning_tokens:null,
+    prompt_tokens:null,completion_tokens:null,cached_tokens:null,cache_write_tokens:null,reasoning_tokens:null,cost_usd:null,
     provider:null,model:null,first_content_ms:null,total_ms:100,
   });
 });
@@ -81,4 +81,35 @@ test('unrecognized fields and raw reasoning never appear in metrics snapshots',(
   assert.doesNotMatch(JSON.stringify(collector.snapshot(1)),/SENSITIVE_/);
   for(const value of [null,undefined,[],1,'raw'])collector.observeFrame(value);
   assert.equal(collector.snapshot(1).prompt_tokens,2);
+});
+
+test('cost preserves actual zero and finite fractional USD amounts without token-count rounding',()=>{
+  for(const value of [0,0.000001,0.012345,1,1234.56,Number.MAX_VALUE]){
+    const collector=createChatMetrics(0);collector.observeFrame({usage:{cost:value}});
+    assert.equal(collector.snapshot(1).cost_usd,value);
+    for(const key of tokenKeys)assert.equal(collector.snapshot(1)[key],null);
+  }
+});
+
+test('absent, nonnumeric, negative and nonfinite costs remain unknown without coercion or raw data',()=>{
+  for(const value of [undefined,null,NaN,Infinity,-Infinity,-0.001,-1,'0','0.012','SENSITIVE_COST',true,[],{}, {valueOf:()=>0.5}]){
+    const collector=createChatMetrics(0);collector.observeFrame({usage:{cost:value}});
+    assert.equal(collector.snapshot(1).cost_usd,null);
+    assert.doesNotMatch(JSON.stringify(collector.snapshot(1)),/SENSITIVE_COST/);
+  }
+});
+
+test('cost follows cumulative usage snapshots, retaining only the latest value and never summing frames',()=>{
+  const collector=createChatMetrics(0);
+  collector.observeFrame({usage:{cost:0.01}});
+  collector.observeFrame({choices:[]});
+  assert.equal(collector.snapshot(1).cost_usd,0.01);
+  collector.observeFrame({usage:{cost:0.025}});
+  assert.equal(collector.snapshot(2).cost_usd,0.025);
+  collector.observeFrame({usage:{prompt_tokens:20}});
+  assert.equal(collector.snapshot(3).cost_usd,null);
+  collector.observeFrame({usage:{cost:0}});
+  assert.equal(collector.snapshot(4).cost_usd,0);
+  collector.observeFrame({usage:null});
+  assert.equal(collector.snapshot(5).cost_usd,null);
 });

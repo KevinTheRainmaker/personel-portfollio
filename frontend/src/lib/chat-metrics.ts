@@ -4,6 +4,7 @@ export type ChatMetrics = {
   cached_tokens: number | null;
   cache_write_tokens: number | null;
   reasoning_tokens: number | null;
+  cost_usd: number | null;
   provider: string | null;
   model: string | null;
   first_content_ms: number | null;
@@ -17,6 +18,9 @@ function record(value: unknown): RecordValue | null {
 }
 function count(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+function cost(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 function identity(value: unknown, kind: "provider" | "model"): string | null {
   if (typeof value !== "string" || value !== value.trim()) return null;
@@ -33,9 +37,9 @@ function elapsed(start: number, now: number): number | null {
 
 /** Provider usage frames are cumulative snapshots, never per-frame increments. */
 export function createChatMetrics(startedAt = Date.now()) {
-  let usage: Pick<ChatMetrics, "prompt_tokens" | "completion_tokens" | "cached_tokens" | "cache_write_tokens" | "reasoning_tokens"> = {
+  let usage: Pick<ChatMetrics, "prompt_tokens" | "completion_tokens" | "cached_tokens" | "cache_write_tokens" | "reasoning_tokens" | "cost_usd"> = {
     prompt_tokens: null, completion_tokens: null, cached_tokens: null,
-    cache_write_tokens: null, reasoning_tokens: null,
+    cache_write_tokens: null, reasoning_tokens: null, cost_usd: null,
   };
   let provider: string | null = null, model: string | null = null;
   let firstContent: number | null = null;
@@ -53,7 +57,7 @@ export function createChatMetrics(startedAt = Date.now()) {
         usage = {
           prompt_tokens: count(next?.prompt_tokens), completion_tokens: count(next?.completion_tokens),
           cached_tokens: count(prompt?.cached_tokens), cache_write_tokens: count(prompt?.cache_write_tokens),
-          reasoning_tokens: count(completion?.reasoning_tokens),
+          reasoning_tokens: count(completion?.reasoning_tokens), cost_usd: cost(next?.cost),
         };
       }
     },
